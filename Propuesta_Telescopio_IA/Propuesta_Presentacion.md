@@ -64,7 +64,7 @@ The instrument is specified completely enough to rebuild from a bill of material
 - BOM: \$173 in parts, \$243 with the Hailo-8L, \$283 / \$353 with owned hardware.
 :::
 ::: {.column width="42%"}
-![Exploded view](../figures/assembly_exploded.png){width=100%}
+![Exploded view: 2020 frame, azimuth tower, altitude plate](../figures/assembly_exploded.png){width=100%}
 :::
 :::
 
@@ -90,7 +90,7 @@ The instrument is specified completely enough to rebuild from a bill of material
 - Budget: 10 arcmin total. At 1/256 a step costs 0.42 arcmin, 4 % of it. The ±5 % motor step error costs ±5.4 arcmin on its own, and only a 5:1 belt brings that down.
 :::
 ::: {.column width="40%"}
-![Altitude-axis torque: 4.91 N·m unbalanced vs 0.28 N·m available](../figures/torque_comparison.pdf){width=100%}
+![Holding torque against demand: 4.91 N·m unbalanced, 0.28 N·m available](../figures/torque_comparison.pdf){width=100%}
 :::
 :::
 
@@ -105,6 +105,8 @@ The instrument is specified completely enough to rebuild from a bill of material
 
 # 3 Inference Architectures
 
+Only the execution target changes; optics, mechanics, firmware, weights and control law are identical across the three conditions.
+
 | | E1 CPU | E2 Hailo-8L | E3 Cloud |
 |:---|:---|:---|:---|
 | Substrate | 4× Cortex-A76 | 13 TOPS NPU | AWS Lambda |
@@ -113,8 +115,6 @@ The instrument is specified completely enough to rebuild from a bill of material
 | Network | No | No | Yes |
 | Marginal cost | ~0 | ~0 | Billed per ms |
 | Failure mode | Slow | Operator fallback | No connectivity |
-
-Optics, mechanics, firmware, weights and control law are identical across the three conditions.
 
 # Experimental Design
 

@@ -66,12 +66,12 @@ The instrument is a closed-loop pointing system in which perception, decision, a
 
 The optical train is deliberately modest: a 50 mm guidescope at 200 mm focal length. With the Camera Module 3's 1.55 µm pixels and 2×2 binning, the plate scale lands near 6.9 arcsec per pixel. That is coarse by professional standards and appropriate for the claim: a solver that resolves pointing to a fraction of a pixel resolves it to tens of arcseconds, which is the regime where low-cost mounts actually operate.
 
-![Isometric view of the reference instrument: 2020 base, azimuth tower, rotating arm, altitude plate with its bearing wall, split saddle, camera and Pi 5 tray, and the two NEMA 17 steppers.](../figures/assembly_exploded.png){width=88%}
+![The reference instrument, exploded. Every long member is 2020 extrusion and the printed parts only join them, so the camera and Pi 5 tray ride on the tube while both NEMA 17 steppers sit on the altitude plate.](../figures/assembly_exploded.png){width=88%}
 
 The control loop runs at two rates. One is fast: it reads step counts (no encoder) and issues pulse trains to the TMC2209 drivers at 200 Hz, holding the commanded rate and compensating backlash. The other captures an image, solves it, computes the residual between commanded and achieved pointing, and updates the model and the setpoint. That second loop is where the inference architecture matters, and it is the one we instrument.
 
 | Component | Part | Cost (USD) | Status |
-|:------------|:----------------------------------|-----------:|:----------------|
+|:-----------|:--------------------------------------------------|----------:|:----------------|
 | Compute | Raspberry Pi 5, 8 GB | 80 | in possession |
 | Actuation | 2 × NEMA 17 17HS4401, 40 N·cm holding torque | 30 | in possession |
 | Sensor | Camera Module 3 (standard) | 25 | to acquire |
@@ -83,8 +83,9 @@ The control loop runs at two rates. One is fast: it reads step counts (no encode
 | **Total to acquire** | CPU and cloud conditions | **173** | |
 | **Total to acquire** | with the Hailo-8L accelerator | **243** | optional |
 | **Instrument total** | including the hardware in possession | **283 / 353** | |
+: Bill of materials. Prices are indicative retail at the time of writing; the Hailo-8L is optional and appears only in the accelerator condition.
 
-The instrument costs approximately **\$173 in parts**, excluding the Raspberry Pi
+The bill of materials is short (Table 1). The instrument costs approximately **\$173 in parts**, excluding the Raspberry Pi
 5 and the two NEMA 17 motors already in possession, or **\$243 with the optional
 Hailo-8L accelerator**; counting the owned hardware the total is \$283, or \$353
 with the accelerator. Both motors are the same model, one per axis, and that
@@ -127,7 +128,7 @@ Controller choice enters as a blocking factor, not as a research question. If on
 
 ## E. Three inference architectures
 
-The three conditions differ only in where the quantized model executes. Optics, mechanics, firmware, weights, and control law are identical.
+The three conditions differ only in where the quantized model executes (Table 2). Optics, mechanics, firmware, weights, and control law are identical.
 
 **E1, CPU.** Inference runs on the Pi 5's four Cortex-A76 cores at 2.4 GHz through ONNX Runtime with the XNNPACK execution provider. This is the baseline: no accelerator, no network, no extra cost. It represents the instrument an amateur actually builds.
 
@@ -143,6 +144,7 @@ The three conditions differ only in where the quantized model executes. Optics, 
 | Network required | No | No | Yes |
 | Marginal cost per inference | ~0 | ~0 | Billed per ms |
 | Failure mode | Slow | Operator fallback | No connectivity |
+: The three substrates differ only in where the quantized model runs; optics, mechanics, firmware and control law are shared.
 
 ## F. Implementation details
 
@@ -154,13 +156,13 @@ Wherever a member spans more than 100 mm, the mount is built from 2020 aluminium
 
 The altitude output is supported at both ends, deliberately. The motor drives a printed hub through the 608 in the bearing wall; the saddle base plate carries a second 608 on the same hub, 24 mm further out. The tube's weight reaches a steel bearing instead of hanging from a 65 mm printed cantilever: the moment falls from 1.66 to 1.10 N·m, the stress in the Ø7.95 stem from 34 to 22 MPa, and the deflection from 5.6 mm to 0.10 mm. What remains is compliance, not strength. The 17 mm of PETG between the two bearings is still a spring, and a ground Ø8 steel stem is the documented next change.
 
-![Altitude axis detail: the motor wall and its 608, the PETG stem, the saddle base plate and its 608, and the tube 45 mm further out. The two bearings are 24 mm apart, so the tube's moment is a couple rather than a cantilever.](../figures/alt_axis_detail.png){width=100%}
+![The altitude axis at the bearing wall. The bearing-wall 608 and the saddle-plate 608 sit 24 mm apart with the tube 45 mm further out, so the moment arrives as a couple and the printed stem sees compliance rather than a cantilever load.](../figures/alt_axis_detail.png){width=100%}
 
-![Side view of the assembled mount with the tube balanced on the altitude axis.](../figures/assembly_side_view.png){width=100%}
+![Same mount, side on, with the tube balanced: the configuration that keeps direct drive viable.](../figures/assembly_side_view.png){width=100%}
 
 Gravity, not friction, sets the altitude-axis requirement. With the tube centroid 200 mm from the axis, the gravitational torque is $m \cdot g \cdot r = 2.5 \times 9.81 \times 0.20 = 4.91$ N·m. One 17HS4401 holds 0.40 N·m at its rated 1.7 A and only 0.28 N·m at the 1.2 A we set the driver to: a deficit of 17.4×. Balancing the tube moves the centroid onto the axis, the lever arm disappears, and the requirement falls to inertia plus bearing friction, about 0.045 N·m against 0.28 N·m available, a margin of 6.3×. The design rule is explicit: the tube centroid must sit within ±8 mm of the altitude axis, and a ~150 g counterweight at the camera end recovers about 15 mm of offset when the eyepiece pushes it rearward. The azimuth axis is vertical, so gravity produces no torque about it and the same motor has more than 10× margin. The counterweight is not optional decoration: it is what makes the direct-drive architecture viable.
 
-![Torque envelope of the altitude axis on a logarithmic scale: 4.91 N·m required with a 20 cm lever, 0.045 N·m with the tube balanced, and the 0.28 N·m the NEMA 17 holds at 1.2 A.](../figures/torque_comparison.pdf){width=92%}
+![Torque budget of the altitude axis, logarithmic. With a 20 cm lever the tube demands 4.91 N·m; balanced it needs 0.045 N·m, against the 0.28 N·m a NEMA 17 holds at 1.2 A.](../figures/torque_comparison.pdf){width=92%}
 
 Each axis carries a TMC2209 at 1/256 microstepping. We chose the TMC2209 over the A4988 baseline because the 16× improvement (1/256 against 1/16) takes per-step resolution from 6.75 to 0.42 arcmin, comfortably below the 10 arcmin target. The cost difference is \$5 for the two drivers. Step size is written over UART, because the TMC2209 MS1/MS2 pins select a node address rather than a step size and stop at 1/16 in standalone mode. The same one-wire bus carries the run current and the interpolation flag, so 0.42 arcmin is a configured quantity, not a datasheet hope.
 
@@ -186,7 +188,7 @@ The controller comparison of Section III.D adds a second factor at two levels, w
 
 ## C. Metrics
 
-We report four primary metrics, each with its measurement procedure.
+We report four primary metrics, each with its measurement procedure (Table 3).
 
 *Pointing error.* Angular separation between the commanded target and the position recovered by an independent verification solve. We give it as RMS in arcminutes over the thirty episodes of each condition, with per-episode values published. The verification solver is not the experimental one, so a systematic bias in the learned model cannot mask itself.
 
@@ -203,6 +205,7 @@ We report four primary metrics, each with its measurement procedure.
 | Latency p95 | ms | Same, tail | < 2000 |
 | Energy | Wh/session | INA219 integration | Report |
 | Cost | USD/1000 inf | Amortised + marginal | Report |
+: Primary metrics and how each one is obtained, with the target that would make the result publishable.
 
 ## D. Commercial baseline
 
@@ -216,7 +219,7 @@ The comparison is unfair in one direction and fair in another. Unfair, because t
 
 # V. Timeline
 
-The project runs six months with monthly milestones. The calendar assumes a single researcher with access to a dark site at least twice a month, and applies a twenty percent contingency buffer for weather to months three and four.
+The project runs six months with monthly milestones (Table 4). The calendar assumes a single researcher with access to a dark site at least twice a month, and applies a twenty percent contingency buffer for weather to months three and four.
 
 | Month | Milestone | Deliverable |
 |---|---|---|
@@ -226,6 +229,7 @@ The project runs six months with monthly milestones. The calendar assumes a sing
 | 4 | Hailo HEF compilation, operator-coverage audit, E2 integration; cloud function for E3 | Three runnable substrates; operator fallback report |
 | 5 | Full experimental campaign: 90 episodes plus controller sub-study; power and cost logging | Complete dataset; raw logs |
 | 6 | Analysis, dataset release, manuscript preparation and submission | Public dataset; two manuscripts submitted |
+: Six-month schedule for a single investigator; months three and four carry the weather buffer.
 
 The critical path runs through month three. If quantization degrades pointing beyond target, the fallback is a mixed-precision deployment in which the first and last layers stay in FP16. That is a documented deviation, not a silent one, and it is reported alongside the INT8 results.
 
@@ -243,7 +247,7 @@ Two manuscripts are planned. The first goes to *IEEE Transactions on Instrumenta
 
 Because no hardware data exist yet, the analysis pipeline is fixed and exercised in advance. The two-way ANOVA and Tukey HSD implementation in `experiments/analyze_v3.py` runs on the synthetic v3 dataset, with the Hailo-8L level excluded because it has not been measured. The figure below is that dry run: it shows the code recovers the planted effects, and it is not evidence about the instrument.
 
-![Dry run of the pre-registered analysis on the synthetic v3 dataset. The Hailo-8L condition is excluded because it was not measured; the figure validates the statistics pipeline, not the hardware.](../figures/anova_results_v3.pdf){width=100%}
+![Dry run of the pre-registered analysis on synthetic v3 data. The Hailo-8L level is missing because it was never measured, so the figure validates the statistics pipeline and says nothing about the instrument.](../figures/anova_results_v3.pdf){width=100%}
 
 # References
 
