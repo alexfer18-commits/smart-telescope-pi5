@@ -4,7 +4,7 @@
 **Inicio:** 1 de diciembre de 2026 · **Fin:** 31 de mayo de 2027
 **Dedicación:** media jornada (20 h/semana), con acceso a cielo oscuro al menos dos noches al mes.
 
-Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos de otra forma; para la ejecución manda esta tabla.
+Este plan manda en la ejecución diaria. La Sección V del paper agrupa los hitos de otra forma, así que donde discrepen vale la tabla de aquí abajo.
 
 ## Resumen por mes
 
@@ -21,19 +21,19 @@ Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos
 
 ### Mes 1 — Compra y puesta en marcha de la Pi 5 (diciembre 2026)
 
-- Cerrar la compra del material pendiente: Pi Camera Module 3, 2 × TMC2209, kit de extrusión 2020, fuente 12 V/5 A, guías 50 mm, INA219. El Hailo-8L es opcional y se decide en el mes 4.
+- Queda por comprar la Camera Module 3, los 2 × TMC2209, el kit de extrusión 2020, la fuente de 12 V/5 A, la guía de 50 mm y el INA219. El Hailo-8L es opcional y se decide en el mes 4.
 - Grabar Raspberry Pi OS 64-bit (kernel 6.12) y fijar las versiones del manifiesto: picamera2 0.3.39, ONNX Runtime 1.31.1, astropy 8.0.2, gpiozero 2.0.1.post3.
 - Probar la cámara con `create_still_configuration()` y `capture_array()`; guardar un frame de referencia.
-- Probar los dos NEMA 17 con los TMC2209: pulso, dirección y micropaso (UART a 1/256); verificar que no se pierde paso a 5 °/s.
+- Mover los dos NEMA 17 con los TMC2209 por UART a 1/256 y comprobar que no se pierde paso a 5 °/s.
 - **Entregable:** `docs/hardware_inventory.md` actualizado con precios reales, frame de primera luz y registro de la prueba de motores.
 - **Hito:** la Pi 5 captura y mueve ambos ejes sin intervención manual.
 
 ### Mes 2 — Montaje mecánico y verificación (enero 2027)
 
 - Armar la estructura de extrusión 2020 (base, torre azimutal, brazo giratorio, placa de altitud) y las piezas impresas cortas.
-- Montar el tubo, buscar el centro de masa real con el método del tarugo y añadir el contrapeso de ~150 g si el ocular lo desplaza.
+- Montar el tubo y buscar el centro de masa real con el método del tarugo; si el ocular lo desplaza, añadir el contrapeso de ~150 g.
 - Medir la holgura y el backlash por aproximación direccional; ajustar la corriente de los TMC2209 a 0.6 A RMS (Vref 0.85 V), y a 1.2 A (Vref 1.70 V) si el eje de altitud pierde pasos.
-- Verificar la flecha del voladizo de 200 mm y que el tubo no cae con los motores desenergizados.
+- Comprobar la flecha del voladizo de 200 mm y que el tubo no cae con los motores desenergizados.
 - **Entregable:** montura armada, fotos de montaje, registro de equilibrio y backlash.
 - **Hito:** centro de masa a ±8 mm del eje de altitud y backlash < 0.5°.
 
@@ -72,7 +72,7 @@ Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos
 
 ## Riesgos y contingencias
 
-- **Clima:** solo dos noches al mes de cielo oscuro. Se aplica un colchón del 20 % a los meses 3 y 4; si se pierden dos noches seguidas, se prioriza el mes 5.
+- **Clima:** solo hay dos noches al mes de cielo oscuro. El calendario reserva un colchón del 20 % en los meses 3 y 4; si se pierden dos noches seguidas, se prioriza el mes 5.
 - **Hailo-8L:** depende de un host x86 para compilar el HEF. Si no aparece, E1 y E3 se miden y E2 se reporta como no medido.
 - **Precisión:** el TMC2209 a 1/256 ya está instalado, así que la resolución (0.42 arcmin) no es el límite; el error de paso de ±5.4 arcmin sí lo es, y solo lo divide la correa 5:1 (±1.08 arcmin). Si el apuntado no baja de 10 arcmin, esa es la compra siguiente.
 - **Presupuesto:** el material pendiente son \$173; con Hailo-8L, \$243 (el instrumento completo, \$283 / \$353). Cualquier desviación se anota en el BOM el mismo día.
