@@ -11,56 +11,57 @@ navigation: false
 
 # Motivation
 
-- Backyard astronomy has been industrialised: cameras, mounts and software are commodity parts.
-- What is *not* democratised is autonomy — the instrument cannot find, verify and correct its own target.
-- A \$300 telescope still needs a laptop to plate-solve, so perception lives off the mount and the mount stays open-loop.
-- Inference has become cheap: INT8 quantization and 13 TOPS accelerators now fit on a Raspberry Pi HAT.
-- The open question is whether that cheap inference actually makes the instrument point better.
+- Backyard astronomy industrialised without fanfare: cameras, mounts and software are commodity parts now.
+- Autonomy is what never arrived. The instrument cannot find its own target, check the pointing, or correct itself.
+- A \$300 telescope still needs a laptop to plate-solve, so perception sits off the mount and the mount stays open-loop.
+- Inference, meanwhile, got cheap: INT8 quantization and 13 TOPS accelerators fit on a Raspberry Pi HAT.
+- The open question is whether that cheap inference makes the instrument point any better.
 
 # Problem
 
 - Plate solving recovers pointing, scale and orientation by matching detected stars to a catalogue.
-- Astrometry.net is robust and blind, but it is heavy by embedded standards and runs after the exposure on a host.
-- The control loop is therefore split: perception on a laptop, actuation on the mount, a human in between.
-- For a field instrument this is a dependency, not a convenience: no laptop, no pointing.
-- A solver error of half a degree puts the target outside the field of view.
+- Astrometry.net is robust and blind, but heavy by embedded standards, and it runs after the exposure, on a host.
+- So the loop splits in two: perception on a laptop, actuation on the mount, and a person in between.
+- In the field that split is a dependency, not a convenience. No laptop, no pointing.
+- Half a degree of solver error already puts the target outside the field of view.
 
 # Gap
 
-- Edge-AI benchmarks report object detection and classification: a small IoU change is tolerable.
-- Astronomical pointing is a regression problem with a physical interpretation — pixels become arcminutes.
-- No study reports how quantization error propagates to *pointing error*.
-- The instrumentation literature models pointing but treats computation as free.
-- Nobody has compared CPU, accelerator and cloud for the same astronomical workload, on the same optics and mechanics.
+- Edge-AI benchmarks report detection and classification, where a small IoU change is tolerable.
+- Astronomical pointing is a regression with a physical interpretation: pixels turn into arcminutes.
+- Nobody reports how quantization error propagates into pointing error.
+- Instrumentation papers model pointing well, but treat computation as free.
+- No one has compared CPU, accelerator and cloud on the same astronomical workload, with the same optics and mechanics.
 
 # Contribution
 
-1. **Reference architecture** — perception, decision and actuation co-located on a Pi 5, with an explicit degraded mode that works offline.
-2. **Comparative study** — CPU vs Hailo-8L vs AWS Lambda on one quantized solver, reported as pointing error, latency, energy per session and cost per thousand inferences.
-3. **Public dataset** — night-sky frames with independent astrometric solutions and the raw logs of all episodes.
+1. **Reference architecture.** Perception, decision and actuation co-located on a Pi 5, plus an explicit degraded mode that keeps working offline.
+2. **Comparative study.** CPU against Hailo-8L against AWS Lambda on one quantized solver, reported as pointing error, latency, energy per session and cost per thousand inferences.
+3. **Public dataset.** Night-sky frames with independent astrometric solutions, and the raw logs of every episode.
 
-The instrument is specified completely enough to be rebuilt from a bill of materials and a software manifest.
+The instrument is specified completely enough to rebuild from a bill of materials and a software manifest.
 
 # Architecture
 
-- **Compute:** Raspberry Pi 5, 8 GB — PCIe lane for the accelerator HAT, two MIPI camera ports.
+- **Compute:** Raspberry Pi 5, 8 GB. One PCIe lane for the accelerator HAT, two MIPI camera ports.
 - **Sensor:** Camera Module 3 on CSI, 2304 × 1296, native libcamera.
 - **Actuation:** two NEMA 17 steppers, one per axis, TMC2209 carriers at 1/256 microstepping over UART.
-- **Optics:** 50 mm guidescope, 200 mm focal length, ~ 6.9 arcsec/pixel.
-- **Fast loop:** 200 Hz step pulses, rate control and backlash compensation.
-- **Slow loop:** capture → solve → residual → update model and setpoint. This is the loop we instrument.
+- **Optics:** 50 mm guidescope at 200 mm focal length, about 6.9 arcsec/pixel.
+- Two loops. The fast one issues 200 Hz step pulses with rate control and backlash compensation.
+- The slow one captures, solves, computes the residual and updates model and setpoint. That is the loop we instrument.
 - The cloud is an optional substrate, never a dependency.
 
 # Hardware
 
 ::: {.columns}
 ::: {.column width="58%"}
-- 2020 aluminium frame where a member spans more than 100 mm: 0.12 mm deflection over 200 mm, 3.1 arcmin. No fork: azimuth tower, rotating arm, altitude plate.
-- Printed PETG only in short, deep brackets — a 200 mm printed cantilever contributes 63 arcmin and is unusable.
-- Both axes use the same 17HS4401 motor: azimuth is vertical and carries no gravity torque.
-- The altitude hub runs through two 608s 24 mm apart, so the tube's moment reaches a steel bearing, not a 65 mm PETG cantilever.
-- Altitude is balanced: the tube centroid sits on the axis and a ~150 g counterweight recovers ~15 mm of offset.
-- Bill of materials: \$173 in parts to acquire, \$243 with the Hailo-8L; \$283 / \$353 including hardware already owned.
+- 2020 aluminium wherever a member spans more than 100 mm: 0.12 mm deflection over 200 mm, 3.1 arcmin.
+- No fork: azimuth tower, rotating arm, altitude plate.
+- PETG only in short, deep brackets. A 200 mm printed cantilever would add 63 arcmin.
+- Both axes take the same 17HS4401; azimuth is vertical and carries no gravity torque.
+- The altitude hub crosses two 608s 24 mm apart, so the tube loads a steel bearing, not a 65 mm PETG cantilever.
+- Altitude balanced: centroid on the axis, a ~150 g counterweight recovers ~15 mm.
+- BOM: \$173 in parts, \$243 with the Hailo-8L, \$283 / \$353 with owned hardware.
 :::
 ::: {.column width="42%"}
 ![Exploded view](../figures/assembly_exploded.png){width=100%}
@@ -69,24 +70,24 @@ The instrument is specified completely enough to be rebuilt from a bill of mater
 
 # AI Model
 
-- Two-stage solver: learned star detection, then deterministic geometric matching.
-- Stage 1: quantized CNN predicts star probability and a distance transform; sub-pixel centroids by least squares.
-- Stage 2: centroids matched against a catalogue index, attitude refined by least squares.
-- Only stage 1 is learned — the geometry is identical in all three conditions, which isolates the substrate.
-- Backbones: MobileNetV3-Small (primary) and a distilled transformer (tests NPU operator coverage).
-- Training: synthetic fields from Gaia DR3 with instrument PSF and real sensor noise, fine-tuned on real frames.
-- Quantization: post-training static INT8, calibrated to minimise the 95th percentile of angular error — not classification accuracy.
+- The solver has two stages: learned star detection, then deterministic geometric matching.
+- Stage 1: a quantized CNN predicts star probability and a distance transform; sub-pixel centroids come from least squares.
+- Stage 2: centroids are matched against a catalogue index and the attitude is refined by least squares.
+- Only stage 1 is learned. The geometry is identical in all three conditions, which isolates the substrate.
+- Backbones: MobileNetV3-Small as primary, plus a distilled transformer to test NPU operator coverage.
+- Training: synthetic fields from Gaia DR3 with the instrument PSF and real sensor noise, fine-tuned on real frames.
+- Quantization: post-training static INT8, calibrated to minimise the 95th percentile of angular error rather than classification accuracy.
 
 # Error Model
 
 ::: {.columns}
 ::: {.column width="60%"}
-- **Periodic error** from the belt/worm reduction: one Fourier series per revolution, three harmonics retained.
-- **Flexure** as a function of altitude: low-order polynomial fitted on a pointing grid.
+- **Periodic error** from the belt or worm reduction: one Fourier series per revolution, three harmonics retained.
+- **Flexure** as a function of altitude: a low-order polynomial fitted on a pointing grid.
 - **Refraction** computed from pressure and temperature, applied feed-forward before the loop closes.
 - **Backlash and stiction:** directional approach plus a measured hysteresis bound.
-- The composite model is fitted once per instrument in a one-hour session and stored as a small coefficient set.
-- Budget: 10 arcmin total. At 1/256 a step costs 0.42 arcmin (4 % of it); the ±5 % motor step error costs ±5.4 arcmin on its own, and only a 5:1 belt reduces that.
+- One fitting session of an hour, once per instrument, yields a small coefficient set.
+- Budget: 10 arcmin total. At 1/256 a step costs 0.42 arcmin, 4 % of it. The ±5 % motor step error costs ±5.4 arcmin on its own, and only a 5:1 belt brings that down.
 :::
 ::: {.column width="40%"}
 ![Altitude-axis torque: 4.91 N·m unbalanced vs 0.28 N·m available](../figures/torque_comparison.pdf){width=100%}
@@ -95,12 +96,12 @@ The instrument is specified completely enough to be rebuilt from a bill of mater
 
 # Control Loop
 
-- **PID** on the pointing residual: anti-windup integral, filtered derivative, tuned by relay autotuning.
-- **Linear MPC** with a ten-step horizon, using the error model as predictor and stepper rate limits as constraints.
-- MPC solves in under a millisecond on the Pi 5 CPU, so it does not perturb the inference comparison.
-- Controller is a blocking factor, not a research question: if one dominates, it is adopted for the final configuration.
-- If the controller interacts with latency, that interaction is itself a reported finding.
-- The slow loop tolerates hundreds of milliseconds — a slew and an exposure already take seconds.
+- **PID** on the pointing residual: anti-windup integral, filtered derivative, relay autotuning.
+- **Linear MPC** with a ten-step horizon, the error model as predictor and stepper rate limits as constraints.
+- MPC solves in under a millisecond on the Pi 5 CPU, so the inference comparison stays clean.
+- The controller is a blocking factor, not a research question. If one dominates, it is adopted for the final configuration.
+- Should the controller interact with latency, that interaction is itself a finding worth reporting.
+- The slow loop tolerates hundreds of milliseconds. A slew and an exposure already take seconds.
 
 # 3 Inference Architectures
 
@@ -117,10 +118,10 @@ Optics, mechanics, firmware, weights and control law are identical across the th
 
 # Experimental Design
 
-- **H1:** the Hailo-8L cuts median solve latency by at least 10× versus the Pi 5 CPU.
-- **H2:** the pointing-error reduction is smaller than the latency reduction suggests, because error is optics- and mechanics-dominated.
-- **H3:** at 50 solves per session and 8 sessions per month, cloud is cheaper per thousand inferences than the accelerator over 24 months.
-- 3 substrates × 30 episodes = 90 episodes; targets fixed across conditions, order randomised, 15-minute thermal soak per block.
+- **H1:** the Hailo-8L cuts median solve latency at least 10× against the Pi 5 CPU.
+- **H2:** pointing error improves less than the latency figure suggests, because optics and mechanics dominate it.
+- **H3:** at 50 solves per session and 8 per month, cloud beats the accelerator on cost per thousand inferences over 24 months.
+- 3 substrates × 30 episodes = 90 episodes. Targets stay fixed across conditions, order is randomised, each block gets a 15-minute thermal soak.
 - Controller sub-study: 10 episodes per substrate per controller.
 - Metrics: pointing error (arcmin RMS), latency p50/p95, Wh per session, USD per 1000 inferences.
 - Baseline: a commercial GoTo mount in the \$500–800 class, same targets, same sky, same verification solve.
@@ -128,11 +129,11 @@ Optics, mechanics, firmware, weights and control law are identical across the th
 # Expected Results
 
 - Large latency reduction from the accelerator; small accuracy gain.
-- Cloud competitive on latency at a domestic link, not at a field site.
-- Cloud cheaper at amateur utilisation; accelerator cheaper at observatory utilisation — the crossover is the useful number.
-- A reproducible reference design, a public dataset, and the first head-to-head evidence on when an accelerator is worth its cost in a scientific instrument.
-- Two manuscripts: *IEEE TIM* (instrument and measurement) and *IEEE IoT Journal* (edge–cloud allocation).
-- The analysis pipeline is pre-registered and exercised on synthetic data before any hardware data exist.
+- Cloud competitive at a domestic link, not at a field site.
+- Cloud cheaper at amateur utilisation, accelerator cheaper at observatory utilisation. The crossover is the number worth having.
+- Output: a reproducible reference design, a public dataset, and the first head-to-head evidence on when an accelerator earns its cost.
+- Two manuscripts. *IEEE TIM* for the instrument and the measurement; *IEEE IoT Journal* for the edge–cloud allocation.
+- The analysis pipeline is pre-registered and already exercised on synthetic data.
 
 # Timeline
 
@@ -145,7 +146,7 @@ Optics, mechanics, firmware, weights and control law are identical across the th
 | 5 | Full campaign: 90 episodes + controller sub-study | Complete dataset and logs |
 | 6 | Analysis, dataset release, manuscript submission | Public dataset; two manuscripts |
 
-Critical path: month 3. Fallback if quantization degrades pointing: mixed precision on the first and last layers, reported explicitly.
+Critical path: month 3. Fallback: mixed precision on the first and last layers, reported explicitly.
 
 # References
 
