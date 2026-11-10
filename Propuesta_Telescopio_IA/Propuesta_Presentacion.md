@@ -55,28 +55,28 @@ The instrument is specified completely enough to rebuild from a bill of material
 
 ::: {.columns}
 ::: {.column width="58%"}
-- 2020 aluminium wherever a member spans more than 100 mm: 0.12 mm deflection over 200 mm, 3.1 arcmin.
+- 2020 aluminium wherever a member spans more than 100 mm: 0.12 mm deflection, 3.1 arcmin.
 - No fork: azimuth tower, rotating arm, altitude plate.
 - PETG only in short, deep brackets. A 200 mm printed cantilever would add 63 arcmin.
 - Both axes take the same 17HS4401; azimuth is vertical and carries no gravity torque.
-- The altitude hub crosses two 608s 24 mm apart, so the tube loads a steel bearing, not a 65 mm PETG cantilever.
+- The altitude hub crosses two 608s 24 mm apart, so the tube loads a steel bearing, not a printed cantilever.
 - Altitude balanced: centroid on the axis, a ~150 g counterweight recovers ~15 mm.
 - BOM: \$173 in parts, \$243 with the Hailo-8L, \$283 / \$353 with owned hardware.
 :::
 ::: {.column width="42%"}
-![Exploded view: 2020 frame, azimuth tower, altitude plate](../figures/assembly_exploded.png){width=100%}
+![Reference instrument, exploded: 2020 extrusion takes every long span, printed parts only join, and both NEMA 17s sit on the altitude plate.](../figures/assembly_exploded.png){width=94%}
 :::
 :::
 
 # AI Model
 
 - The solver has two stages: learned star detection, then deterministic geometric matching.
-- Stage 1: a quantized CNN predicts star probability and a distance transform; sub-pixel centroids come from least squares.
-- Stage 2: centroids are matched against a catalogue index and the attitude is refined by least squares.
-- Only stage 1 is learned. The geometry is identical in all three conditions, which isolates the substrate.
-- Backbones: MobileNetV3-Small as primary, plus a distilled transformer to test NPU operator coverage.
-- Training: synthetic fields from Gaia DR3 with the instrument PSF and real sensor noise, fine-tuned on real frames.
-- Quantization: post-training static INT8, calibrated to minimise the 95th percentile of angular error rather than classification accuracy.
+- Detection comes from a quantized CNN that predicts star probability and a distance transform; least squares turns those maps into sub-pixel centroids.
+- The geometric stage matches centroids against a catalogue index and refines the attitude by least squares.
+- Learnable parameters live only in the first stage. Geometry is identical in all three conditions, which is what isolates the substrate.
+- MobileNetV3-Small serves as the primary backbone, with a distilled transformer along to test NPU operator coverage.
+- Training fields are synthetic, rendered from Gaia DR3 with the instrument PSF and real sensor noise, then fine-tuned on real frames.
+- Quantization is post-training static INT8, calibrated to minimise the 95th percentile of angular error instead of classification accuracy.
 
 # Error Model
 
@@ -90,7 +90,7 @@ The instrument is specified completely enough to rebuild from a bill of material
 - Budget: 10 arcmin total. At 1/256 a step costs 0.42 arcmin, 4 % of it. The ±5 % motor step error costs ±5.4 arcmin on its own, and only a 5:1 belt brings that down.
 :::
 ::: {.column width="40%"}
-![Holding torque against demand: 4.91 N·m unbalanced, 0.28 N·m available](../figures/torque_comparison.pdf){width=100%}
+![Torque budget of the altitude axis, logarithmic: 4.91 N·m unbalanced against 0.28 N·m available, and 0.045 N·m once balanced.](../figures/torque_comparison.pdf){width=100%}
 :::
 :::
 
@@ -131,7 +131,7 @@ Only the execution target changes; optics, mechanics, firmware, weights and cont
 - Large latency reduction from the accelerator; small accuracy gain.
 - Cloud competitive at a domestic link, not at a field site.
 - Cloud cheaper at amateur utilisation, accelerator cheaper at observatory utilisation. The crossover is the number worth having.
-- Output: a reproducible reference design, a public dataset, and the first head-to-head evidence on when an accelerator earns its cost.
+- Out comes a reproducible reference design, a public dataset, and the first head-to-head evidence on when an accelerator earns its cost.
 - Two manuscripts. *IEEE TIM* for the instrument and the measurement; *IEEE IoT Journal* for the edge–cloud allocation.
 - The analysis pipeline is pre-registered and already exercised on synthetic data.
 
