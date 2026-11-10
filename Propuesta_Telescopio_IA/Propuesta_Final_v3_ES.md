@@ -10,18 +10,18 @@ lang: es
 **Resumen—** Un telescopio robótico de aficionado ya cuesta unos cientos de
 dólares. La autonomía, en cambio, no viene incluida: el plate solving sigue
 ejecutándose en un portátil o en la nube, y la montura, por sí sola, no percibe
-nada. Este artículo propone y evalúa una arquitectura de referencia en la que
-una Raspberry Pi 5 resuelve el plate solving de forma local y cierra el lazo de
-control sobre dos motores NEMA 17 gobernados por módulos TMC2209 a 1/256 de
-micropaso. Sobre esa base se comparan tres sustratos de inferencia bajo
-condiciones ópticas y mecánicas idénticas: la CPU de la Pi 5, un acelerador
-Hailo-8L de 13 TOPS y una función AWS Lambda. El solver es INT8 cuantizado;
-deriva de MobileNetV3-Small y de un transformer destilado, y no se caracteriza
-por su exactitud de clasificación sino por lo que se mide en el cielo: el error
-de apuntado en minutos de arco, junto con la latencia (p50/p95), la energía por
-sesión de observación (Wh) y el coste por mil inferencias (USD). El diseño
-experimental cubre 90 episodios, tres condiciones con treinta repeticiones, y se
-contrasta contra una montura GoTo comercial. Esperamos entregar un diseño de
+nada. Este artículo especifica una arquitectura de referencia y la mide: la
+Raspberry Pi 5 hace el plate solving sin salir del instrumento y cierra el lazo
+sobre dos NEMA 17 gobernados por TMC2209 a 1/256 de micropaso. Sobre esa base se
+comparan tres sustratos de inferencia, con la misma óptica y la misma mecánica:
+la CPU de la Pi 5, un Hailo-8L de 13 TOPS y una función AWS Lambda. El solver
+llega cuantizado a INT8, derivado de MobileNetV3-Small y de un transformer
+destilado, y la pregunta que se le hace no es la exactitud de clasificación sino
+el rendimiento en el cielo. Cuatro cantidades lo resumen: error de apuntado
+(minutos de arco), latencia (p50/p95), energía por sesión de observación (Wh) y
+coste por mil inferencias (USD). La campaña cubre 90 episodios, tres condiciones
+con treinta repeticiones cada una, y se contrasta contra una montura GoTo
+comercial. Esperamos entregar un diseño de
 referencia reproducible, un conjunto de datos abierto de capturas nocturnas con
 astrometría de referencia y la primera evidencia comparativa directa sobre
 cuándo un acelerador justifica su coste en un instrumento científico. El
@@ -61,16 +61,17 @@ la fusión de operadores y los aceleradores neuronales dedicados sacaron las
 redes convolucionales de las GPU de centro de datos y las pusieron en
 dispositivos de pocos vatios [22], [23]. El Hailo-8L resume bien esa tendencia:
 trece TOPS en un módulo que se monta como HAT sobre una Raspberry Pi y que se
-vende, explícitamente, para cargas de visión en computadores de placa única. Los
-benchmarks en dominios vecinos reportan ganancias de un orden de magnitud sobre
-la CPU [19], [20], [21]. Resulta tentador suponer que la ganancia se traslada a
-la astronomía.
+vende, explícitamente, para cargas de visión en computadores de placa única. En
+dominios vecinos, los benchmarks reportan ganancias de un orden de magnitud
+frente a la CPU [19], [20], [21]. Es fácil dar por hecho que esa ganancia viaja
+con el acelerador hasta la astronomía.
 
-No se traslada sola. Los benchmarks de edge-AI miden detección y clasificación,
+No lo hace. Los benchmarks de edge-AI miden detección y clasificación,
 donde un cambio pequeño en el intersection-over-union se tolera. El apuntado
 astronómico es una regresión con consecuencias físicas duras: medio grado de
-error deja el objetivo fuera del campo de visión, y un artefacto de cuantización
-que desplace un centroide un píxel se propaga a minutos de arco. Ningún trabajo
+error basta para sacar el objetivo del campo de visión; y si la cuantización
+desplaza un solo píxel un centroide, ese píxel llega al cielo como minutos de
+arco de desviación. Ningún trabajo
 que hayamos identificado reporta esa propagación. La literatura de edge-AI dice
 lo que un modelo predice; la de instrumentación, lo que un instrumento hace. Un
 telescopio autónomo de bajo coste vive justo en esa brecha.
@@ -131,16 +132,16 @@ Su robustez explica que sobreviva; su coste, que no haya pasado al instrumento.
 
 Lo que vino después refinó el paradigma más que reemplazarlo. Los enfoques por
 mosaicos dividen campos amplios en subimágenes solapadas para controlar la
-distorsión, y cambian memoria por robustez en cámaras de campo amplio [5]. Las
-formulaciones de mínimos cuadrados simplifican la etapa final de estimación,
-aunque conservan el emparejamiento geométrico [6]. La desviación más interesante
-añade al emparejamiento información que el solver clásico descarta: HS-ANET
-incorpora el tipo espectral estelar como término en la verosimilitud de
-verificación, sube el AUC normalizado de 0,361 a 0,669 en campos dispersos y
-resuelve imágenes con tan solo cinco estrellas donde la línea base falla por
-completo [4]. La lección no es que los espectros sean necesarios —una cámara en
-color no puede aportarlos— sino que el solver clásico deja información sobre la
-mesa y que los enfoques aprendidos o aumentados pueden explotarla.
+distorsión, y cambian memoria por robustez en cámaras de campo amplio [5]. Un
+ajuste por mínimos cuadrados simplifica el tramo final de la estimación sin
+tocar el emparejamiento geométrico de delante [6]. La desviación más interesante
+mete en el emparejamiento un dato que el solver clásico tira: HS-ANET suma el
+tipo espectral de cada estrella a la verosimilitud de verificación, y con eso
+sube el AUC normalizado de 0,361 a 0,669 en campos dispersos. Resuelve incluso
+imágenes con cinco estrellas, terreno donde la línea base no acierta ninguna
+[4]. No conviene leerlo como un argumento a favor de los espectros, que una
+cámara en color no puede aportar: el mensaje es que al solver clásico le sobra
+información sin usar y que un enfoque aumentado puede sacarle partido.
 
 Los solvers aprendidos llegaron más tarde. Hay modelos convolucionales que
 hacen detección y centroidado de estrellas directamente, produciendo un mapa de
@@ -168,19 +169,18 @@ térmico-vacío y de vibración, y comparado favorablemente contra Astrometry.ne
 [2]. Su segunda entrega reporta comportamiento en vuelo y en órbita, evidencia
 rara y valiosa de que un sensor de bajo coste aguanta el lanzamiento [3]. Los
 propios autores afirman que la versión siguiente necesita más capacidad de
-procesamiento y mejor óptica. Ahí está la brecha en miniatura: el concepto
-funciona, la computación no alcanza.
+procesamiento y mejor óptica. La brecha, en miniatura: el concepto ya funciona y
+la computación todavía no llega.
 
-En el resto del campo, los métodos aprendidos aparecen en los bordes del
-pipeline más que en su centro. Hay redes convolucionales que detectan
-ocultaciones estelares en datos de una red de telescopios inteligentes, pero
-después de la captura y no dentro del instrumento [27]. El software de
-observatorio autónomo orquesta la planificación y el hardware, y delega la
-computación pesada en servidores [28]. También se ha demostrado clasificación a
-bordo para priorizar la descarga en un CubeSat, donde la decisión es qué
-imágenes transmitir y no hacia dónde apuntar [16]. El patrón se repite:
-percepción en tierra, actuación en la montura, y una persona o un servidor en
-medio.
+Fuera de ese caso, los métodos aprendidos se quedan en la periferia del
+pipeline, no en el centro. Una red convolucional detecta ocultaciones estelares
+en los datos que produce una red de telescopios inteligentes; el análisis ocurre
+tras la captura, nunca dentro del telescopio [27]. El software de observatorio
+autónomo sí orquesta la planificación y el hardware, pero la computación pesada
+sigue en servidores [28]. En un CubeSat ya se clasifica a bordo, aunque para
+decidir qué imágenes bajar: el problema es el enlace, no hacia dónde apunta el
+satélite [16]. El patrón se repite: percepción en tierra, actuación en la
+montura, y una persona o un servidor en medio.
 
 Los artículos de instrumentación que sí abordan el apuntado lo tratan como un
 problema de modelado. Los modelos paramétricos simplificados para monturas
@@ -208,29 +208,29 @@ a esa escala.
 
 ## C. Nube contra borde en dominios científicos y adyacentes
 
-La comunidad de sistemas ya formalizó el compromiso. DVFO cooptimiza la
-frecuencia del procesador y la proporción de mapas de características que se
-descargan a la nube, y reporta reducciones simultáneas de energía y latencia de
-extremo a extremo manteniendo la pérdida de exactitud por debajo del uno por
-ciento [25]. HE2C asigna tareas concurrentes sensibles a la latencia a lo largo
-del continuo borde-nube con control de admisión, equilibrando energía, memoria y
-latencia de red [26]. Trabajos posteriores extienden el particionado a modelos de
-lenguaje grandes con ancho de banda fluctuante [31]. La metodología está madura:
-definir una restricción de latencia, modelar la energía a ambos lados del enlace
-y resolver la asignación.
+La comunidad de sistemas lleva años con este compromiso resuelto. DVFO mueve
+dos palancas a la vez, la frecuencia del procesador y qué fracción de los mapas
+de características viaja a la nube, y con eso baja energía y latencia de extremo
+a extremo sin ceder más del uno por ciento de exactitud [25]. HE2C reparte
+tareas concurrentes sensibles a la latencia por todo el continuo borde-nube, con
+control de admisión y equilibrio entre energía, memoria y retardo de red [26].
+Hay versiones posteriores que llevan el particionado hasta modelos de lenguaje
+grandes con ancho de banda variable [31]. El método ya está asentado: se fija
+una restricción de latencia, se modela la energía en cada extremo del enlace y
+se resuelve la asignación.
 
-Trasladar eso a la astronomía falla de una manera concreta. Estos marcos asumen
-un enlace estable, aunque variable, y optimizan para cargas en las que la nube es
-funcionalmente equivalente al borde. Un sitio de observación con frecuencia no
-tiene enlace alguno, así que la optimización se convierte en una pregunta de
-factibilidad: ¿qué hace el instrumento cuando la nube es inalcanzable? Nuestra
-arquitectura responde por construcción —la nube es un sustrato opcional, nunca
-una dependencia— y el experimento mide el modo degradado en lugar de suponerlo
-resuelto.
+Llevar eso a la astronomía se rompe por un punto muy concreto. Todos esos marcos
+dan por hecho un enlace estable, aunque sea variable, y optimizan para cargas
+donde la nube rinde igual que el borde. En un sitio de observación muchas veces
+no hay enlace ninguno, y entonces la optimización deja de serlo y pasa a ser una
+pregunta de viabilidad: ¿qué hace el telescopio si la nube no contesta? La
+arquitectura que proponemos contesta de antemano, porque la nube es un sustrato
+opcional y no una dependencia, y el experimento mide el modo degradado en vez de
+darlo por resuelto.
 
-Cambia también la unidad de contabilidad. Los artículos de edge-AI reportan
-energía por inferencia, que es lo correcto para un dispositivo que hace miles de
-inferencias por hora. Un telescopio de aficionado hace quizá cincuenta
+La unidad de medida tampoco es la misma. Un artículo de edge-AI habla de energía
+por inferencia, y acierta cuando el dispositivo hace miles de ellas por hora. Un
+telescopio de aficionado hace quizá cincuenta
 resoluciones en una sesión. La unidad relevante es la energía por sesión, y el
 coste relevante es el capital amortizado más un cargo por inferencia con
 utilización realista. Comparar julios por inferencia entre un Hailo-8L y una
@@ -382,17 +382,17 @@ reporta.
 Las tres condiciones solo difieren en dónde se ejecuta el modelo cuantizado.
 Óptica, mecánica, firmware, pesos y ley de control son idénticos.
 
-**E1, CPU.** La inferencia corre en los cuatro núcleos Cortex-A76 de la Pi 5 a
-2,4 GHz mediante ONNX Runtime con el proveedor XNNPACK. Es la línea base: sin
-acelerador, sin red, sin coste adicional. Representa el instrumento que un
-aficionado construye de verdad.
+**E1, CPU.** Los cuatro Cortex-A76 de la Pi 5, a 2,4 GHz, ejecutan la
+inferencia con ONNX Runtime y el proveedor XNNPACK. Esta condición es la
+referencia contra la que se mide todo lo demás: no lleva acelerador, no necesita
+red y no añade nada al presupuesto. Es, además, el instrumento que un aficionado
+arma en su casa.
 
-**E2, acelerador.** El mismo grafo cuantizado se compila a un HEF de Hailo y se
-ejecuta en el Hailo-8L mediante la API de Python de HailoRT. Recompilamos el
-modelo por backbone en lugar de emularlo y verificamos la cobertura de operadores
-antes del experimento. Cualquier capa que el compilador deba devolver a la CPU se
-documenta, porque la descarga parcial es el mecanismo por el que se evaporan las
-ganancias del acelerador.
+**E2, acelerador.** El grafo cuantizado pasa por el compilador de Hailo hasta un
+HEF y corre en el Hailo-8L a través de la API de Python de HailoRT. No emulamos
+nada: recompilamos cada backbone y revisamos la cobertura de operadores antes de
+empezar. Si el compilador tiene que devolver alguna capa a la CPU, queda anotado,
+porque ahí es justo donde se pierde la ventaja del acelerador.
 
 **E3, nube.** La imagen viaja a una función AWS Lambda que ejecuta el mismo grafo
 ONNX y devuelve los centroides. La latencia incluye serialización, subida,
@@ -528,43 +528,42 @@ error lo dominan la óptica, la mecánica y la cuantización de centroides antes
 el rendimiento de inferencia. Es la hipótesis que consideramos más probable y la
 peor representada en la literatura.
 
-**H3** es económica. Con una utilización realista de cincuenta resoluciones por
-sesión y ocho sesiones al mes, el coste total por mil inferencias debería ser
-menor en la nube que en el acelerador en un horizonte de dos años. Esto invierte
-la suposición habitual de borde primero, y probablemente será lo más discutido,
-así que la contabilidad está especificada por completo.
+**H3** es económica. Si se resuelven cincuenta veces por sesión y se sale ocho
+veces al mes, el coste por mil inferencias debería salir más barato en la nube
+que en el acelerador a dos años vista. Esto invierte la suposición habitual de
+borde primero, y probablemente será lo más discutido, así que la contabilidad
+está especificada por completo.
 
 ## B. Variables y matriz experimental
 
-La variable independiente es el sustrato de inferencia, con tres niveles (E1, E2,
-E3). Cada nivel se corre en treinta episodios, noventa en total. Un episodio es
-una tarea de apuntado completa: slew a un objetivo extraído sin reemplazo de una
-lista de treinta objetos que cubren un rango de declinaciones y ángulos horarios,
-captura, resolución, corrección, verificación con una resolución independiente y
-registro.
+Lo que se manipula es el sustrato de inferencia, en tres niveles (E1, E2, E3).
+Cada uno pasa por treinta episodios, noventa en total. Llamamos episodio a una
+tarea de apuntado entera: se hace un slew a un objetivo que se saca sin reemplazo
+de una lista de treinta, elegidos para cubrir un rango de declinaciones y ángulos
+horarios; después vienen captura, resolución, corrección, la verificación con otro
+solver y el registro.
 
-Aleatorizamos el orden dentro de cada bloque para que la deriva térmica y el
-seeing no confundan la comparación, y cada bloque va precedido de un baño térmico
-de quince minutos. Los objetivos son fijos entre condiciones, de modo que cada
-sustrato enfrenta el mismo cielo. Hay dos factores de bloqueo que registramos en
-lugar de aleatorizar: la temperatura ambiente y el seeing, medido por el FWHM de
-la resolución de verificación.
+El orden dentro de cada bloque se sortea, para que la deriva térmica y el seeing
+no se confundan con el efecto del sustrato. Cada bloque arranca con un baño
+térmico de quince minutos. La lista de objetivos es la misma en las tres
+condiciones, así que los tres sustratos miran el mismo cielo. Dos factores de
+bloqueo se anotan en vez de sortearse: la temperatura ambiente y el seeing. Al
+seeing lo estima el FWHM que deja la resolución de verificación.
 
-La comparación de controladores de la Sección III.D añade un segundo factor con
-dos niveles, lo que daría 180 episodios si se cruzaran por completo. Para
-mantener el estudio dentro de su envolvente de seis meses corremos el factor
-controlador en un diseño reducido: diez episodios por sustrato por controlador, y
-los treinta completos para el controlador que domine.
+El subestudio de controladores (Sección III.D) mete un segundo factor de dos
+niveles; cruzarlo entero daría 180 episodios. Como el estudio tiene que caber en
+seis meses, se corre un diseño reducido: diez episodios por sustrato y
+controlador, y los treinta completos quedan para el controlador que gane.
 
 ## C. Métricas
 
-Reportamos cuatro métricas primarias, cada una con su procedimiento de medición.
+Cuatro métricas primarias, cada una con su procedimiento a la vista.
 
-*Error de apuntado.* Separación angular entre el objetivo comandado y la posición
-recuperada por una resolución de verificación independiente. Lo damos como RMS
-en minutos de arco sobre los treinta episodios de cada condición, con los valores
-por episodio publicados. El solver de verificación no es el experimental, de modo
-que un sesgo sistemático del modelo aprendido no puede enmascararse.
+*Error de apuntado.* Diferencia angular entre el objetivo que se comandó y la
+posición que devuelve un solver de verificación que no es el nuestro. El
+resultado se da en minutos de arco, como RMS sobre los treinta episodios de cada
+condición, y cada episodio queda listado aparte. Al no usar el mismo solver, un
+sesgo sistemático del modelo aprendido no puede enmascararse.
 
 *Latencia.* Del final de la exposición a la disponibilidad de los centroides,
 muestreada por inferencia y reportada como mediana y percentil 95. Para E3 incluye
@@ -648,11 +647,11 @@ documentada, no silenciosa, y se reporta junto a los resultados INT8.
 
 El estudio deja tres contribuciones y dos manuscritos.
 
-La **arquitectura de referencia** es una especificación completa y reproducible:
-listado de materiales, cableado, manifiesto de software con versiones fijadas,
-firmware del controlador y procedimiento de calibración. Su valor está en que
-puede reconstruirse, que es el estándar que los artículos de instrumentación
-deberían cumplir y con frecuencia no cumplen.
+La **arquitectura de referencia** se entrega como especificación cerrada:
+listado de materiales, cableado, manifiesto de software con las versiones
+fijadas, firmware del controlador y el procedimiento de calibración. Vale lo que
+vale porque se puede reconstruir, y ese es el listón que la instrumentación
+debería exigirse y a menudo no se exige.
 
 El **resultado comparativo** es el núcleo científico. Esperamos reportar que el
 acelerador entrega una gran reducción de latencia y una mejora pequeña de
