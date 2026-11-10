@@ -22,7 +22,7 @@ Pídelos juntos y el mismo día: son los que marcan la fecha de la primera prueb
 **Subtotal crítico: $70.** Con la cámara se mide, con la fuente se mueve y con la
 extrusión se sostiene. Sin los tres, ninguna de las tres cosas.
 
-Los dos A4988 y el buck **también son obligatorios** para energizar el sistema,
+Los dos TMC2209 y el buck **también son obligatorios** para energizar el sistema,
 pero no son camino crítico: se encuentran en cualquier tienda local y llegan en
 días, mientras que la cámara y el kit de extrusión vienen de fuera. Van en el
 mismo carrito si el envío es gratis a partir de cierto monto.
@@ -31,10 +31,10 @@ mismo carrito si el envío es gratis a partir de cierto monto.
 
 | Componente | Especificación | Cant. | Precio | Link | Prioridad |
 |---|---|---|---|---|---|
-| A4988 | módulo con disipador, Rs = 0.1 Ω, 1/16 | 2 | $10 | [Amazon](https://www.amazon.com/s?k=A4988+stepper+driver+with+heatsink) | **Alta** |
+| TMC2209 | módulo con Rsense 0,11 Ω, UART, 1/256 | 2 | $15 | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver+UART) | **Alta** |
 | Buck 12→5 V | 5 V / 5 A, salida ajustable o USB-C, ≥ 90 % | 1 | $8 | [Amazon](https://www.amazon.com/s?k=12V+to+5V+5A+buck+converter+USB-C) | **Alta** |
 
-**Subtotal control: $18.** Un A4988 por eje; no se comparte driver entre azimut y
+**Subtotal control: $23.** Un TMC2209 por eje; no se comparte driver entre azimut y
 altitud.
 
 ## Mecánica y óptica
@@ -59,23 +59,23 @@ crítico).
 | INA219 | shunt I²C, 0x40, 26 V / 3.2 A | 1 | $5 | [Adafruit #904](https://www.adafruit.com/product/904) | Media |
 | Condensador | 100 µF / 25 V electrolítico | 2 | $2 | [Amazon](https://www.amazon.com/s?k=100uF+25V+electrolytic+capacitor) | **Alta** |
 | Correa GT2 | 2 poleas 20T + correa 200 mm (reducción 5:1) | 1 | $15 | [Amazon](https://www.amazon.com/s?k=GT2+timing+belt+pulley+20T+kit) | Baja |
-| TMC2209 | driver silencioso, 1/256, UART | 2 | $16 | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver+UART) | Baja |
+| TMC2209 extra | repuesto, 1/256, UART | 1 | $8 | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver+UART) | Baja |
 | Hailo-8L AI HAT+ | 13 TOPS, para E2 (requiere host x86) | 0–1 | $70 | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) | Baja |
 
-El condensador de 100 µF no es opcional aunque esté en esta tabla: el A4988 sin
-él oscila y se recalienta. Uno por driver; van en el pedido crítico si no tienes
-alguno suelto.
+El condensador de 100 µF no es opcional aunque esté en esta tabla: sin él el
+driver se recalienta en los picos de corriente. Uno por driver; van en el pedido
+crítico si no tienes alguno suelto.
 
 ## Resumen
 
 | Bloque | Coste |
 |---|---|
 | Camino crítico (Camera 3, fuente, extrusión) | $70 |
-| Electrónica de control (2× A4988, buck) | $18 |
+| Electrónica de control (2× TMC2209, buck) | $23 |
 | Mecánica y óptica (tornillería, rodamientos, anillo, eje, insertos, guidescope) | $100 |
 | Medición (INA219 + 2 condensadores) | $7 |
-| **Total del carrito** | **$195** |
-| Opcionales (correa 5:1 + 2× TMC2209) | +$31 |
+| **Total del carrito** | **$200** |
+| Opcionales (correa 5:1) | +$15 |
 | Opcional Hailo-8L (más host x86) | +$70 |
 
 **El carrito son $195; el instrumento son $168.** La diferencia ($27) es
@@ -96,7 +96,7 @@ Qué pedir, y en qué orden llega:
    pedido: sin ellos la extrusión no se puede montar aunque llegue antes.
 3. **Pi Camera Module 3 ($25).** Con la estructura armada y el eje de altitud
    girando, la cámara es lo que convierte el montaje en instrumento.
-4. **Fuente 12 V + 2× A4988 + buck ($33).** Último bloque, cuando ya hay algo
+4. **Fuente 12 V + 2× TMC2209 + buck ($38).** Último bloque, cuando ya hay algo
    que mover: así no se acumulan drivers sin montura donde probarlos.
 5. **Guidescope ($55)** cuando ambos ejes giren: sin óptica no se puede medir el
    error de apuntado, pero sí se puede validar la mecánica.

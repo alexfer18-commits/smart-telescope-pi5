@@ -45,7 +45,7 @@ The instrument is specified completely enough to be rebuilt from a bill of mater
 
 - **Compute:** Raspberry Pi 5, 8 GB — PCIe lane for the accelerator HAT, two MIPI camera ports.
 - **Sensor:** Camera Module 3 on CSI, 2304 × 1296, native libcamera.
-- **Actuation:** two NEMA 17 steppers, one per axis, A4988 carriers at 1/16 microstepping.
+- **Actuation:** two NEMA 17 steppers, one per axis, TMC2209 carriers at 1/256 microstepping over UART.
 - **Optics:** 50 mm guidescope, 200 mm focal length, ~ 6.9 arcsec/pixel.
 - **Fast loop:** 200 Hz step pulses, rate control and backlash compensation.
 - **Slow loop:** capture → solve → residual → update model and setpoint. This is the loop we instrument.
@@ -55,11 +55,12 @@ The instrument is specified completely enough to be rebuilt from a bill of mater
 
 ::: {.columns}
 ::: {.column width="58%"}
-- 2020 aluminium frame where a member spans more than 100 mm: 0.12 mm deflection over 200 mm, 3.1 arcmin.
+- 2020 aluminium frame where a member spans more than 100 mm: 0.12 mm deflection over 200 mm, 3.1 arcmin. No fork: azimuth tower, rotating arm, altitude plate.
 - Printed PETG only in short, deep brackets — a 200 mm printed cantilever contributes 63 arcmin and is unusable.
 - Both axes use the same 17HS4401 motor: azimuth is vertical and carries no gravity torque.
+- The altitude hub runs through two 608s 24 mm apart, so the tube's moment reaches a steel bearing, not a 65 mm PETG cantilever.
 - Altitude is balanced: the tube centroid sits on the axis and a ~150 g counterweight recovers ~15 mm of offset.
-- Bill of materials: \$168 in parts to acquire, \$238 with the Hailo-8L; \$278 / \$348 including hardware already owned.
+- Bill of materials: \$173 in parts to acquire, \$243 with the Hailo-8L; \$283 / \$353 including hardware already owned.
 :::
 ::: {.column width="42%"}
 ![Exploded view](../figures/assembly_exploded.png){width=100%}
@@ -85,7 +86,7 @@ The instrument is specified completely enough to be rebuilt from a bill of mater
 - **Refraction** computed from pressure and temperature, applied feed-forward before the loop closes.
 - **Backlash and stiction:** directional approach plus a measured hysteresis bound.
 - The composite model is fitted once per instrument in a one-hour session and stored as a small coefficient set.
-- Budget: 10 arcmin total. A 1/16 step costs 6.75 arcmin, and the ±5 % motor step error costs ±5.4 arcmin on its own.
+- Budget: 10 arcmin total. At 1/256 a step costs 0.42 arcmin (4 % of it); the ±5 % motor step error costs ±5.4 arcmin on its own, and only a 5:1 belt reduces that.
 :::
 ::: {.column width="40%"}
 ![Altitude-axis torque: 4.91 N·m unbalanced vs 0.28 N·m available](../figures/torque_comparison.pdf){width=100%}

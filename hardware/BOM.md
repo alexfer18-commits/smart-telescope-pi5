@@ -11,11 +11,11 @@ bottom counts **only the 🛒 rows**, because the ✅ rows are already paid for.
 | 1 | Compute | Raspberry Pi 5, 8 GB | 1 | 80 | 80 | ✅ En posesión | — |
 | 2 | Steppers (azimut + altitud) | NEMA 17, 17HS4401 | 2 | 15 | 30 | ✅ En posesión (2 unidades) | — |
 | 3 | Sensor | Raspberry Pi Camera Module 3 (standard) | 1 | 25 | 25 | 🛒 Por comprar | [Adafruit #5657](https://www.adafruit.com/product/5657) |
-| 4 | Drivers | A4988 carrier with heatsink | 2 | 5 | 10 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=A4988+stepper+driver+with+heatsink) |
+| 4 | Drivers | TMC2209 carrier (Rsense 0,11 Ω, UART) | 2 | 7,50 | 15 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver) |
 | 5 | PSU | 12 V / 5 A brick | 1 | 15 | 15 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=12V+5A+power+supply+5.5mm+barrel) |
 | 6 | DC-DC | 12 V → 5 V / 5 A buck (Pi 5 rail) | 1 | 8 | 8 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=12V+to+5V+5A+buck+converter+USB-C) |
 | 7 | Frame | Extrusión 2020: 4 × 500 mm + esquinas + T-nuts | 1 kit | 30 | 30 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=2020+aluminum+extrusion+kit) |
-| 8 | Mechanics | 4 × 608ZZ, eje Ø8 × 300, tornillería M2–M6, insertos | 1 kit | 20 | 20 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) + 3D print |
+| 8 | Mechanics | 4 × 608ZZ (**se usan 3**), eje Ø8 × 300, tornillería M2–M6, insertos | 1 kit | 20 | 20 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) + 3D print |
 | 9 | Optics | 50 mm guidescope, 200 mm FL | 1 | 55 | 55 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=50mm+guidescope+200mm) |
 | 10 | Telemetry | INA219 shunt monitor | 1 | 5 | 5 | 🛒 Por comprar | [Adafruit #904](https://www.adafruit.com/product/904) |
 | 11 | Accelerator (opcional) | Hailo-8L AI HAT+ (13 TOPS) | 0–1 | 70 | 0 / 70 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) |
@@ -25,17 +25,23 @@ bottom counts **only the 🛒 rows**, because the ✅ rows are already paid for.
 | Escenario | Suma |
 |---|---|
 | En posesión (ya pagado) | **$110** (líneas 1–2: Pi 5 + 2 × NEMA 17) |
-| **Por comprar, sin acelerador** | **$168** (líneas 3–10) |
-| Por comprar, con Hailo-8L | $238 (líneas 3–11) |
-| Coste total del instrumento, sin acelerador | $278 |
-| Coste total del instrumento, con acelerador | $348 |
+| **Por comprar, sin acelerador** | **$173** (líneas 3–10) |
+| Por comprar, con Hailo-8L | $243 (líneas 3–11) |
+| Coste total del instrumento, sin acelerador | $283 |
+| Coste total del instrumento, con acelerador | $353 |
 
-Los motores son la única línea que cambia respecto a la revisión anterior: allí
-el segundo NEMA 17 estaba en "por comprar" a $15, así que pasa de 🛒 a ✅ y **la
-compra baja $15, de $183 a $168**. El coste total del instrumento **no cambia**
-($278), porque los dos motores siempre estuvieron en la suma; lo que cambia es
-cuánto falta por pagar. Respecto al primer esbozo del BOM, que listaba los dos
-motores como compra, el ahorro sí es de **$30**.
+Dos líneas cambiaron respecto a la revisión anterior. Los **motores** pasan de
+🛒 a ✅ (−$15 en la compra, sin mover el total, porque ya estaban sumados). Los
+**drivers** pasan de 2 × A4988 ($10) a 2 × TMC2209 ($15): +$5, a cambio de 1/256
+en vez de 1/16 (0,42 arcmin/paso contra 6,75) y del UART. Neto sobre el total
+del instrumento: **$278 → $283**.
+
+El **segundo 608 del eje de altitud** no añade una línea: el kit de mecánica ya
+trae 4 y ahora se usan 3 (torre AZ, pared ALT y plato del saddle), con uno de
+repuesto. Coste del cambio: **$0**.
+
+Respecto al primer esbozo del BOM, que listaba los dos
+motores como compra, el ahorro en la compra sí es de **$30**.
 
 ## Note on the two NEMA 17 in possession
 
@@ -53,31 +59,33 @@ The same note in Spanish, kept from the previous revision because it is what
 fixes the driver current:
 
 > El NEMA 17 en posesión (17HS4401) tiene 1.8°/step, 1.7 A por fase. Verificar
-> que el driver A4988 soporte esta corriente (máx 2 A con disipador).
+> que el driver soporte esta corriente.
 
-Verificado, y la respuesta corta es **no a 1.7 A, sí a 1.2 A**. El A4988 lleva
-un puente en H con 1 A continuos por fase sin disipador y ~2 A con disipador y
-aire forzado, así que 1.7 A está en el límite absoluto del chip, no en su punto
-de trabajo. La solución no es comprar otro driver: es ajustar la corriente.
-`docs/mechanical_analysis.md` calcula que el par necesario con el tubo
-equilibrado es ~0.045 N·m contra los 0.28 N·m disponibles, así que **1.2 A
-(Vref ≈ 0.96 V) da más de 6× de margen** y mantiene el driver frío.
+Con el TMC2209 la respuesta cambia de signo: **sí a 1.2 A, y con margen**. El
+TMC2209 entrega hasta 2 A RMS con disipador, así que el límite ya no es el chip
+sino lo que se le pida. `docs/mechanical_analysis.md` calcula que el par
+necesario con el tubo equilibrado es ~0.045 N·m contra los 0.28 N·m disponibles:
+**1.2 A RMS da más de 6× de margen** y el driver ni se calienta.
 
-Fórmula de Vref para el A4988 con Rs = 0.1 Ω (el valor habitual en los módulos
-verdes de Pololu y clones):
+Fórmula del datasheet con Rsense = 0.11 Ω (el valor de los módulos habituales):
 
 ```
-I_fase = Vref / (8 × Rs)  →  Vref = I_fase × 0.8
-Vref(1.20 A) = 0.96 V      Vref(1.70 A) = 1.36 V  ← no usar
+I_RMS = (Vref / 2.5 V) × (325 mV / (Rsense + 20 mΩ)) / √2  =  0.707 × Vref
+Vref(0.85 V) = 0.60 A RMS      Vref(1.70 V) = 1.20 A RMS
 ```
 
-Procedimiento y advertencias en `hardware/ASSEMBLY_GUIDE.md` §4. Los dos drivers
+El ajuste de este BOM es **Vref = 0.85 V**, o sea 0.60 A RMS: el motor queda al
+35 % de su corriente nominal y el margen de par baja de 6× a ~3×. El presupuesto
+de ±8 mm de `docs/mechanical_analysis.md` supone 1.2 A; si se quiere ese
+presupuesto, Vref = 1.70 V.
+
+Procedimiento y advertencias en `hardware/forma/wiring.md` §4. Los dos drivers
 se ajustan **al mismo Vref**, o el eje de altitud se quedará corto antes que el
 de azimut.
 
 ## Two corrections to the original sketch of this BOM
 
-1. **The 12 V rail cannot feed the Pi.** A4988 needs 8–35 V for the steppers;
+1. **The 12 V rail cannot feed the Pi.** TMC2209 needs 4.75–29 V for the steppers;
    the Pi 5 needs a clean 5 V / 5 A. A buck converter is not optional — it is
    the difference between a working instrument and a brown-out loop.
 2. **The guidescope adds $55.** It is in the BOM because the plate scale

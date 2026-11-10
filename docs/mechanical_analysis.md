@@ -11,7 +11,7 @@ fórmula y sus supuestos para que se puedan refutar.
 | `g` | 9.81 m/s² | — |
 | `r` | 0.20 m | brazo de palanca supuesto si el tubo NO está equilibrado |
 | `τ_motor` | 0.40 N·m | par de retención de **cada** 17HS4401 (los dos son idénticos) a 1.7 A = 40 N·cm |
-| `I_fase` | 1.20 A | ajuste recomendado del A4988 (Vref 0.96 V) |
+| `I_fase` | 1.20 A | presupuesto de par: TMC2209 a Vref 1.70 V (0.85 V da 0.60 A RMS y la mitad del par) |
 | `L_tubo` | 0.50 m | guidescope de 200 mm de focal con tubo de 500 mm |
 
 > Both axes use identical NEMA 17 motors. Azimuth axis has no gravity load
@@ -100,6 +100,12 @@ una reducción 17:1 cuesta dos poleas, una correa y una carcasa. Equilibra
 primero.** El número accionable es **±8 mm**: si el centro de masa cae dentro de
 8 mm del eje de altitud, la tracción directa sobra.
 
+> **Aviso sobre la corriente.** Todas las cifras de arriba suponen 1.2 A por fase,
+> que en el TMC2209 son Vref 1.70 V. El BOM arranca en Vref 0.85 V (0.60 A RMS):
+> el par disponible cae a la mitad, 0.141 N·m, y el desequilibrio tolerado a
+> **±4 mm** con el factor 1.5. Si el eje de altitud pierde pasos una vez
+> equilibrado, subir Vref a 1.70 V antes de tocar la mecánica.
+
 ### 1.4 El eje de azimut no tiene este problema
 
 El eje azimutal es **vertical**, y la gravedad es paralela a él: no genera par
@@ -117,7 +123,7 @@ el contrapeso, si hace falta, va en altitud.
 
 ---
 
-## 2. Resolución angular — suficiente en el papel, justa en la práctica
+## 2. Resolución angular — resuelta, y por eso el límite se mudó de sitio
 
 ### 2.1 La cuenta
 
@@ -132,11 +138,22 @@ Objetivo: **10 arcmin**.
 
 ### 2.2 El veredicto
 
-6.75 arcmin < 10 arcmin, así que **un microstep cabe dentro del objetivo, pero
-consume el 67.5 % del presupuesto** y deja 3.25 arcmin para todo lo demás:
-centroidado (2–4 arcmin con 200 mm de focal), holgura, alineación, flexión y
-residual del modelo. En la práctica no alcanza: no porque el step sea grande,
-sino porque no queda nada para el resto.
+| Driver | Microstep | Resolución | Coste (2 uds) | Fracción del objetivo |
+|---|---|---|---|---|
+| A4988 | 1/16 | 6.75 arcmin/step | $10 | 67.5 % |
+| **TMC2209** (el que se instala) | 1/256 | **0.42 arcmin/step** | $15 | **4.2 %** |
+
+Con el A4988, 6.75 arcmin < 10 arcmin, así que un microstep cabía dentro del
+objetivo pero **consumía el 67.5 % del presupuesto** y dejaba 3.25 arcmin para
+todo lo demás: centroidado (2–4 arcmin con 200 mm de focal), holgura, alineación,
+flexión y residual del modelo. En la práctica no alcanzaba: no porque el step
+fuera grande, sino porque no quedaba nada para el resto.
+
+Con el TMC2209 el paso baja a 0.42 arcmin, el 4.2 % del presupuesto, por $5 sobre
+el par de A4988. La resolución deja de ser un término de la suma.
+
+> With TMC2209, the resolution budget is no longer a constraint. The dominant
+> error source shifts to mechanical backlash and plate-solving accuracy.
 
 Y hay algo peor que la resolución: **la precisión del paso**. Un stepper tiene
 un error de ángulo de paso de ±5 %, no acumulativo:
@@ -154,21 +171,22 @@ precisión del paso sí.**
 
 | Solución | Error de paso | Resolución | Coste |
 |---|---|---|---|
-| Directa 1/16 | ±5.4 arcmin | 6.75 arcmin | la actual |
+| Directa 1/16 (A4988) | ±5.4 arcmin | 6.75 arcmin | $10 |
+| **Directa con TMC2209 1/256** | ±5.4 arcmin | **0.42 arcmin** | **$15 (la actual)** |
 | Correa 5:1 + 1/16 | ±1.08 arcmin | 1.35 arcmin | ~$15 |
-| Directa con TMC2209 1/256 | ±5.4 arcmin | 0.42 arcmin | ~$8/driver |
 | Correa 5:1 + TMC2209 | ±1.08 arcmin | 0.27 arcmin | ambos |
 
 **Una reducción 5:1 divide el error de paso por cinco; el microstepping no lo
-toca.** Por eso, si hay que elegir una sola mejora, es la correa.
+toca.** El TMC2209 ya está instalado, así que la resolución está pagada; lo que
+queda en pie es el ±5.4 arcmin, y solo la correa lo reduce. Por eso, si hay que
+elegir una segunda mejora, es la correa.
 
-> **If the 6.75 arcmin/step resolution is insufficient, consider a 5:1 belt
-> reduction or a TMC2209 driver with 256 microsteps.** La correa baja el error
-> de paso a ±1.08 arcmin y la resolución a 1.35 arcmin/step; el TMC2209 baja la
-> resolución a 0.42 arcmin/step y, sobre todo, elimina el ruido audible y la
-> resonancia del A4988 a velocidades bajas. Las dos juntas dan 0.27 arcmin/step
-> con ±1.08 arcmin de exactitud, que es el margen que el objetivo de 10 arcmin
-> necesita para no depender de que todo lo demás salga perfecto.
+> **The 1/256 microstepping buys resolution, not accuracy: the ±5.4 arcmin
+> full-step error is untouched.** A 5:1 belt reduction divides it to ±1.08 arcmin
+> and is the only change that moves total pointing accuracy. With the TMC2209
+> installed the two together give 0.27 arcmin/step and ±1.08 arcmin of systematic
+> error, which is the margin the ten-arcminute target needs so that it does not
+> depend on everything else coming out perfect.
 
 ---
 
@@ -250,6 +268,52 @@ separación de 144 mm y un par de 0.045 N·m, el giro relativo es del orden de
 0.02° = 1.2 arcmin. Se mitiga con los pies atornillados al plato en dos puntos
 por mejilla (2 × M6), que es lo que hace `alt_axis_assembly.scad`.
 
+### 4.2 El muñón del eje de altitud: de voladizo a par
+
+El primer diseño dejaba el tubo colgando de un vástago de PETG Ø7,95 que salía
+del 608 en y = 24 y llegaba al saddle en y = 44, con el tubo en y = 89. Son 65 mm
+de voladizo con 24,5 N en la punta:
+
+```
+M = 24.5 × 0.065 = 1.59 N·m en la raíz
+σ = 32·M/(π·d³) = 32 × 1.59/(π × 0.00795³) = 32 MPa en PETG
+δ = M·L²/(2EI) = 5.6 mm de flecha
+```
+
+32 MPa sobre un PETG de ~60 MPa de rotura, sostenidos en el tiempo, es fluencia
+segura: el tubo se va inclinando sesión tras sesión. El segundo 608 va **dentro
+del plato del saddle** (y 41..48), así que el momento deja de ser un voladizo y
+pasa a ser un par entre dos rodamientos a 24 mm:
+
+| | Un 608 (voladizo) | Dos 608 (par) |
+|---|---|---|
+| Momento en el vástago | 1.59 N·m | **1.10 N·m** |
+| Tensión en el PETG Ø7,95 | 32 MPa | **22 MPa** |
+| Reacción por rodamiento | 24.5 N (radial) + par | **46 N** |
+| Flecha del vástago | 5.6 mm en 65 mm | **0.10 mm en 17 mm** |
+
+La cuenta del par, con el tubo a 45 mm del rodamiento exterior:
+
+```
+M = 24.5 × 0.045 = 1.10 N·m
+F = M / 0.024 = 46 N por rodamiento
+```
+
+Con 11 mm de diámetro de rodamiento contra 24 mm de separación, el par entra
+holgado en la capacidad de carga de un 608 (2,4 kN estático) y en los 22 MPa del
+PETG. Lo que **no** cambia es el cumplimiento angular: los 17 mm de vástago de
+PETG entre los dos rodamientos siguen siendo un resorte (E = 2 GPa contra 200 GPa
+del acero, ~100× más compliance), así que el tubo se inclina algo más que la
+pared bajo carga. Un vástago de acero Ø8 rectificado elimina ese término y es el
+siguiente cambio, no un rediseño.
+
+> **The bearing couple fixes strength, not stiffness.** Two 608s 24 mm apart turn
+> the tube's moment into a couple — 1.10 N·m, 46 N per bearing, 22 MPa in the
+> stem, 0.10 mm deflection instead of 5.6 — but the 17 mm of PETG between them is
+> still a spring. A ground Ø8 steel stem is the change that removes the angular
+> compliance; until then, do not leave the instrument loaded for days.
+
+
 ---
 
 ## 5. Velocidad y par a velocidad
@@ -279,10 +343,12 @@ importar.
 | ¿Sirve el mismo motor para los dos ejes? | Sí: azimut sin gravedad, altitud equilibrada | 6.2× en cada uno |
 | ¿Y con el tubo equilibrado? | **Sí, con margen** | 6.3× |
 | ¿Cuánto desequilibrio tolera en directa? | Poco | **±8 mm** |
-| ¿6.75 arcmin/step alcanza para 10 arcmin? | Marginal, no en la práctica | 67.5 % del presupuesto |
-| ¿Qué lo arregla? | Correa 5:1 antes que microstepping | ±1.08 arcmin de exactitud |
+| ¿6.75 arcmin/step alcanza para 10 arcmin? | Marginal con A4988, resuelto con TMC2209 | 0.42 arcmin = 4 % del presupuesto |
+| ¿Qué queda como límite? | Holgura mecánica y precisión del plate solving | no la resolución |
+| ¿Qué lo arregla? | Correa 5:1: divide el error de paso | ±1.08 arcmin de exactitud |
 | ¿Extrusión de aluminio aguanta? | Sí, con 3.1 arcmin de coste | 0.12 mm a 200 mm |
 | ¿Impresión 3D aguanta? | Solo corta y profunda | 0.8 arcmin a 50 mm, 63 arcmin a 200 mm |
+| ¿Aguanta el muñón de PETG el tubo? | Con dos 608 sí, pero sigue siendo un resorte | 22 MPa y 0.10 mm; el acero lo baja ~100× |
 | ¿Dónde va el CG? | 265 mm desde el objetivo | 15 mm detrás del centro |
 
 **Conclusión para el montaje:** equilibrar el tubo es obligatorio y es gratis;

@@ -1,8 +1,13 @@
 // Stepper bridge for the smart telescope.
 //
 // Listens on USB serial for the line protocol documented in README.md and
-// drives two A4988 carriers. Every line is echoed as "OK <cmd>" or
+// drives two TMC2209 carriers. Every line is echoed as "OK <cmd>" or
 // "ERR <reason>", so the Pi can detect a lost step instead of assuming one.
+//
+// Microstepping is not configured here: the TMC2209 gets 1/256 over UART (see
+// hardware/forma/wiring.md §4) and the Pi owns the kinematics, so this sketch
+// emits exactly one pulse per step it is told to emit. STEPS_PER_DEG lives in
+// pi5-software/motor_controller.py (51200 steps/rev).
 //
 // Board: any AVR/ESP32 with 6 free GPIO. Pins below are for a Nano/Uno.
 
@@ -17,7 +22,7 @@ struct Axis {
 Axis AZ  = {2, 3, 4};
 Axis ALT = {5, 6, 7};
 
-const uint8_t STEP_HIGH_US = 5;     // A4988 needs >= 1 us; 5 is safe
+const uint8_t STEP_HIGH_US = 5;     // TMC2209 needs ~100 ns; 5 us is safe
 const unsigned long MAX_STEP_US = 10000;
 
 Axis* axisByName(const String& name) {

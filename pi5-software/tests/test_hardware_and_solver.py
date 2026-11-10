@@ -2,13 +2,28 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 from astropy.wcs import WCS
 
-from motor_controller import (MICROSTEPS, STEPS_PER_REV, MockBackend,
-                              MotorController, StepperAxis)
+from motor_controller import (ALT_PINS, AZ_PINS, MICROSTEPS, STEPS_PER_REV,
+                              STEPS_PER_REV_TOTAL, MockBackend,
+                              MotorController, StepperAxis, degrees_to_steps,
+                              steps_to_degrees)
 from plate_solver import crossval_error_arcmin, fit_wcs
+
+
+def test_microstep_conversion() -> None:
+    """1/256 gives 51200 steps/rev and 142.22 steps per degree."""
+    assert MICROSTEPS == 256
+    assert STEPS_PER_REV_TOTAL == 51_200
+    assert degrees_to_steps(1.0) == pytest.approx(142.22, abs=0.01)
+    assert degrees_to_steps(360.0) == pytest.approx(51_200)
+    assert steps_to_degrees(51_200) == pytest.approx(360.0)
+    assert steps_to_degrees(degrees_to_steps(7.5)) == pytest.approx(7.5)
 
 
 def test_full_revolution_emits_the_right_number_of_steps() -> None:
@@ -110,3 +125,15 @@ def test_fit_wcs_rejects_mismatched_inputs() -> None:
     _, pixels, sky = _synthetic_field(10)
     with pytest.raises(ValueError):
         fit_wcs(pixels, sky[:-1])
+
+
+def test_gpio_pins_match_the_wiring_document() -> None:
+    """ALT_PINS once said 5/6/13 while wiring.md said 23/24/25: a silent no-move."""
+    wiring = Path(__file__).resolve().parents[2] / "hardware/forma/wiring.md"
+    rows = re.findall(r"^\| (AZ|ALT) (STEP|DIR|ENABLE) \| GPIO (\d+) \|",
+                      wiring.read_text(), flags=re.M)
+    assert len(rows) == 6, "wiring.md GPIO table changed shape"
+    doc = {(axis, signal): int(gpio) for axis, signal, gpio in rows}
+    for name, pins in (("AZ", AZ_PINS), ("ALT", ALT_PINS)):
+        assert (doc[(name, "STEP")], doc[(name, "DIR")],
+                doc[(name, "ENABLE")]) == (pins.step, pins.direction, pins.enable), name

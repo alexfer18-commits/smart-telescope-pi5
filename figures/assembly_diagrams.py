@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Two assembly plates for the hardware guide.
+"""Three assembly plates for the hardware guide and the paper.
 
     python figures/assembly_diagrams.py
 
-Draws ``figures/assembly_exploded.png`` and ``figures/assembly_side_view.png``
-from the same dimensions as ``hardware/*.scad``, so the drawings cannot drift
-from the model. These replace the AI renders: a labelled line drawing is what
-an assembly guide actually needs, and it is reproducible.
+Draws ``figures/assembly_exploded.png``, ``figures/assembly_side_view.png`` and
+``figures/alt_axis_detail.png`` from the same dimensions as ``hardware/cad/*.scad``
+and ``hardware/ASSEMBLY_GUIDE.md``, so the drawings cannot drift from the model.
+A labelled line drawing is what an assembly guide actually needs, and it is
+reproducible.
 
 Dimensions in millimetres; the axes are equal-aspect and unlabelled on purpose
 (the labels carry the reading, not the axes).
@@ -30,6 +31,26 @@ ACCENT = "#1f4e79"
 FILL = "#f4f6f8"
 FILL2 = "#e4eaf0"
 
+# --- dimensions, from hardware/cad -------------------------------------------
+RAIL_H = 20            # extrusion 2020
+PLATE = 50             # az/alt plate 50 x 50 x 6
+PLATE_T = 6
+STDOFF = 45            # Ø10 x 45 standoffs
+TOWER_D = 30           # az tower, z 6..46
+TOWER_H = 40
+BRG = 22               # 608 od (8 x 22 x 7)
+BRG_W = 7
+FLANGE_D = 35          # az flange, z 46..52
+ADAPTER = 5
+ARM_H = 20             # extrusion 2020
+MOTOR = 42             # NEMA 17 body
+ALT_AXIS_Z = 60        # altitude axis above the alt plate
+TUBE_D = 60
+TUBE_L = 500
+RING_D = 76
+RING_W = 26
+BEARING_CC = 24        # the two 608s on the altitude hub
+
 
 def box(ax, x, y, w, h, label=None, side="right", dx=18, color=INK, fill=FILL,
         hatch=None, italic=False, fontsize=8.5, dashed=False):
@@ -40,12 +61,12 @@ def box(ax, x, y, w, h, label=None, side="right", dx=18, color=INK, fill=FILL,
     if label:
         if side == "right":
             tx, ty = x + w + dx, y + h / 2
-            ha, a = "left", 0
+            ha = "left"
             ax.plot([x + w, tx - 4], [y + h / 2, ty], color=GREY, lw=0.7,
                     zorder=1)
         else:
             tx, ty = x - dx, y + h / 2
-            ha, a = "right", 0
+            ha = "right"
             ax.plot([x, tx + 4], [y + h / 2, ty], color=GREY, lw=0.7, zorder=1)
         ax.text(tx, ty, label, ha=ha, va="center", fontsize=fontsize,
                 color=INK, style="italic" if italic else "normal", zorder=3)
@@ -59,60 +80,81 @@ def dim(ax, x0, x1, y, text, fontsize=7.5):
             fontsize=fontsize, color=GREY)
 
 
+def tube(ax, x0, y, w=TUBE_L, d=TUBE_D, z=0):
+    ax.add_patch(mpatches.Rectangle((x0 - w / 2, y), w, d, linewidth=1.3,
+                                    edgecolor=INK, facecolor=FILL2, zorder=z + 2))
+    ax.plot([x0 - w / 2, x0 + w / 2], [y + d / 2, y + d / 2], color=GREY,
+            lw=0.6, ls=(0, (12, 4)), zorder=z + 3)
+
+
 # --- plate 1: exploded -------------------------------------------------------
 def exploded() -> None:
-    fig, ax = plt.subplots(figsize=(10.0, 9.2))
-
+    fig, ax = plt.subplots(figsize=(11.0, 10.4))
     cx = 0.0
-    y = 0.0
+    z = 0.0
 
     def part(w, h, label, fill=FILL, hatch=None, gap=16, dashed=False):
-        nonlocal y
-        box(ax, cx - w / 2, y, w, h, label, fill=fill, hatch=hatch,
+        nonlocal z
+        box(ax, cx - w / 2, z, w, h, label, fill=fill, hatch=hatch,
             dashed=dashed)
-        y += h + gap
+        z += h + gap
 
-    part(200, 6, "1 · Base 200×200×6\n4 × M6 al trípode", fill=FILL2)
-    part(130, 79, "2 · Torre 130×130×79\n(aloja el motor AZ)", gap=18)
-    part(150, 6, "3 · Deck 150×150×6")
-    part(42, 40, "4 · NEMA 17 azimut\n17HS4401, 1.8°/paso", fill=FILL2, gap=14)
-    part(22, 22, "5 · Acople rígido Ø16×22\nprisioneros M3", gap=14)
-    part(150, 6, "6 · Anillo de empuje Ø150", gap=14)
-    part(70, 6, "7 · Cubo Ø70 + espárrago 5 mm", gap=14)
-    part(150, 8, "8 · Plato Ø150×8\n3 × M5 a la horquilla", fill=FILL2, gap=20)
-    part(70, 120, "9 · Horquilla: 2 mejillas\n120 mm, separación 144", gap=18)
-    part(60, 96, "10 · Saddle 76×100×26\n+ abrazadera Ø60", gap=14)
+    part(190, RAIL_H, "1 · Perfil 2020 + escuadras (fijo)\n"
+                      "la base de todo el montaje", fill=FILL2, gap=14)
+    part(PLATE, PLATE_T, f"2 · Placa AZ {PLATE}×{PLATE}×{PLATE_T} (impresa)\n"
+                         "4 × Ø4,5 sobre separadores Ø10×45", gap=20)
+    part(MOTOR, 40, "3 · NEMA 17 #1 (azimut)\n1,8°/paso, 1,7 A, 40 N·cm",
+         fill=FILL2, gap=14)
+    part(TOWER_D, TOWER_H, f"4 · Torre AZ Ø{TOWER_D} × {TOWER_H} (impresa)\n"
+                           "aloja el cubo en un hueco Ø22", gap=14)
+    part(BRG, BRG_W, f"5 · 608ZZ {BRG//1:.0f}×8×{BRG_W}\nasiento z 39..46",
+         fill=FILL2, hatch="////", gap=14)
+    part(FLANGE_D, 6, f"6 · Cubo AZ: brida Ø{FLANGE_D}\n"
+                      "4 × Ø4,5 en r = 12,5 (impreso)", gap=14)
+    part(FLANGE_D + 25, ADAPTER,
+         "7 · Adaptador 5 mm + brazo 2020 giratorio", fill=FILL2, gap=20)
 
-    # tube as a long horizontal bar, drawn last so it sits above the fork
-    tube_y = y
-    ax.add_patch(mpatches.Rectangle((-250, tube_y), 500, 60, linewidth=1.2,
+    # the arm is horizontal, so it is drawn aside like the tube
+    arm_z = z
+    ax.add_patch(mpatches.Rectangle((-170, arm_z), 260, ARM_H, linewidth=1.1,
                                     edgecolor=INK, facecolor=FILL2, zorder=2))
-    ax.plot([-250, 250], [tube_y + 30, tube_y + 30], color=GREY, lw=0.6,
-            ls=(0, (12, 4)), zorder=3)
-    ax.text(0, tube_y + 30, "11 · Tubo Ø60 × 500", ha="center", va="center",
-            fontsize=9, color=INK, zorder=4,
+    ax.text(0, arm_z + ARM_H / 2, "brazo 2020: extremo libre → placa ALT",
+            ha="center", va="center", fontsize=8, zorder=4,
+            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none"))
+    z += ARM_H + 20
+
+    part(PLATE, PLATE_T, f"8 · Placa ALT {PLATE}×{PLATE}×{PLATE_T} (impresa)\n"
+                         "4 separadores Ø10×45 en las pestañas", gap=14)
+    part(BRG, BRG_W, "9 · 608ZZ de la pared\nasiento y 16..24, labio Ø19",
+         fill=FILL2, hatch="////", gap=14)
+    part(14, 45, "10 · Cubo ALT (impreso)\nØ7,95 hasta y = 48\n"
+                 "2 pistas Ø8,10 a 24 mm", gap=14)
+    part(RING_D, RING_W, f"11 · Saddle A + B Ø{RING_D} × {RING_W} (impresos)\n"
+                         "plato base con el segundo 608", gap=14)
+
+    tube_y = z
+    tube(ax, 0, tube_y)
+    ax.text(0, tube_y + TUBE_D / 2, f"12 · Tubo Ø{TUBE_D} × {TUBE_L}",
+            ha="center", va="center", fontsize=9, zorder=5,
             bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none"))
-    ax.plot([250, 285], [tube_y + 55, tube_y + 62], color=GREY, lw=0.7)
-    ax.text(290, tube_y + 62, "eje óptico (Y)", ha="left", va="center",
-            fontsize=8.5, color=INK)
-    y = tube_y + 60 + 20
+    ax.plot([TUBE_L / 2, TUBE_L / 2 + 30],
+            [tube_y + TUBE_D / 2, tube_y + TUBE_D / 2 + 8], color=GREY, lw=0.7)
+    ax.text(TUBE_L / 2 + 34, tube_y + TUBE_D / 2 + 8, "eje óptico",
+            ha="left", va="center", fontsize=8.5)
+    z = tube_y + TUBE_D + 22
 
-    part(93, 3, "12 · Bandeja Pi 5 ventilada\n+ 4 × M2.5", gap=14)
-    part(34, 60, "13 · Brazo de cámara\najuste vertical ±9 mm", gap=12)
-    part(34, 34, "14 · Placa Camera 3\nslot vertical", gap=20)
-
-    for label, yy in [("AZ", 95), ("ALT", 400)]:
-        ax.annotate("", xy=(-95, yy + 40), xytext=(-95, yy),
+    for label, zz in (("AZ", 120), ("ALT", tube_y + 70)):
+        ax.annotate("", xy=(-235, zz), xytext=(-235, zz - 45),
                     arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.4))
-        ax.text(-106, yy + 20, f"eje {label}", fontsize=9, color=ACCENT,
+        ax.text(-243, zz - 22, f"eje {label}", fontsize=9, color=ACCENT,
                 fontweight="bold", ha="right", va="center")
 
-    ax.set_xlim(-330, 470)
-    ax.set_ylim(-14, y + 10)
+    ax.set_xlim(-360, 430)
+    ax.set_ylim(-14, z + 10)
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title("Vista explosionada — montura alt-azimut, Pi 5\n"
-                 "cotas en mm · 14 piezas, 4 de ellas impresas",
+    ax.set_title("Vista explosionada — montura alt-azimut sobre 2020\n"
+                 "cotas en mm · 8 piezas impresas, 2 motores, tubo Ø60",
                  fontsize=12, pad=14)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.01)
     fig.savefig(ROOT / "figures" / "assembly_exploded.png", dpi=DPI,
@@ -122,81 +164,81 @@ def exploded() -> None:
 
 # --- plate 2: side elevation -------------------------------------------------
 def side_view() -> None:
-    fig, ax = plt.subplots(figsize=(14, 6.4))
+    fig, ax = plt.subplots(figsize=(15, 7.6))
 
-    # All heights come from the SCAD assemblies. Horizontal axis = vertical
-    # stack (X on the drawing), so the tube runs left-right at altitude level.
-    box(ax, -100, 0, 200, 6, None, fill=FILL2)                   # base
-    box(ax, -65, 6, 130, 79, None)                               # tower
-    box(ax, -75, 85, 150, 6, None)                               # deck
-    box(ax, -75, 91, 150, 22, None, hatch="////", fill="white")  # posts
-    box(ax, -75, 113, 150, 6, None, fill=FILL2)                  # bearing ring
-    box(ax, -35, 113, 70, 6, None)                               # hub
-    box(ax, -75, 119, 150, 8, None, fill=FILL2)                  # platter
-    box(ax, -35, 127, 70, 120, None, hatch="\\\\", fill="white")  # fork cheek
+    # x is horizontal (the arm runs along X), z vertical; z = 0 at the AZ plate.
+    rail = -STDOFF - RAIL_H
+    az_x = 0.0
+    arm_end = 170.0
+    alt_x = arm_end - 25                                   # ALT plate centre
 
-    alt = 232
-    # tube: 500 mm, centred on the altitude axis
-    ax.add_patch(mpatches.Rectangle((-250, alt - 30), 500, 60, linewidth=1.4,
-                                    edgecolor=INK, facecolor=FILL, zorder=3))
-    ax.plot([-250, 250], [alt, alt], color=GREY, lw=0.7, ls=(0, (14, 5)),
-            zorder=4)
-    # saddle
-    ax.add_patch(mpatches.Rectangle((-50, alt - 30), 100, 22, linewidth=1.1,
-                                    edgecolor=INK, facecolor=FILL2, zorder=4))
-    # collar + Pi tray at the rear third
-    cx = -120
-    box(ax, cx + 19, alt - 34, 12, 8, None, fill=FILL2, dashed=True)
-    box(ax, cx + 19, alt + 26, 12, 8, None, fill=FILL2, dashed=True)
-    box(ax, cx - 46, alt + 33, 93, 3, None, fill=FILL2)
-    box(ax, cx - 27, alt + 36, 56, 16, None, hatch="....", fill="white")
-    ax.text(cx, alt + 44, "Pi 5", ha="center", va="center", fontsize=8,
-            zorder=5)
-    # camera arm: down from the tray, back past the eyepiece
-    ax.add_patch(mpatches.Rectangle((cx - 52, alt - 30), 6, 63,
-                                    linewidth=1.1, edgecolor=INK,
-                                    facecolor=FILL, zorder=3))
-    ax.add_patch(mpatches.Rectangle((-262, alt - 30), 96, 5,
-                                    linewidth=1.1, edgecolor=INK,
-                                    facecolor=FILL, zorder=3))
-    box(ax, -266, alt - 9, 4, 34, None, fill=FILL2)
+    box(ax, -210, rail, 640, RAIL_H, None, fill=FILL2)      # 2020 rail
+    box(ax, az_x - PLATE / 2, 0, PLATE, PLATE_T, None)      # AZ plate
+    for sx in (-15, 15):                                    # AZ standoffs
+        box(ax, az_x + sx - 5, -STDOFF, 10, STDOFF, None, hatch="////",
+            fill="white")
+    box(ax, az_x - MOTOR / 2, -40, MOTOR, 40, None, fill=FILL2)   # motor #1
+    box(ax, az_x - TOWER_D / 2, PLATE_T, TOWER_D, TOWER_H, None)  # tower
+    box(ax, az_x - BRG / 2, 39, BRG, BRG_W, None, hatch="////",
+        fill="white")                                        # 608 AZ
+    box(ax, az_x - FLANGE_D / 2, 46, FLANGE_D, 6, None, fill=FILL2)  # flange
+    box(ax, az_x - 24, 52, 48, ADAPTER, None, fill=FILL2)   # adapter
+
+    arm_z = 52 + ADAPTER
+    box(ax, az_x - 24, arm_z, arm_end + 24, ARM_H, None, fill=FILL2)  # arm
+    plate_z = arm_z + ARM_H + STDOFF
+    for sx in (-15, 15):                                    # ALT standoffs
+        box(ax, alt_x + sx - 5, arm_z + ARM_H, 10, STDOFF, None,
+            hatch="////", fill="white")
+    box(ax, alt_x - PLATE / 2, plate_z, PLATE, PLATE_T, None)   # ALT plate
+
+    alt = plate_z + ALT_AXIS_Z                              # altitude axis
+    # motor #2 hangs behind the wall in Y: dashed, hidden in this view
+    box(ax, alt_x - MOTOR / 2, alt - 21, MOTOR, 42, None, fill="white",
+        dashed=True)
+    tube(ax, alt_x, alt - TUBE_D / 2, z=6)                  # tube, in front
+    box(ax, alt_x - 13, alt - RING_W / 2 - 6, 26, 8, None, fill=FILL2)
 
     def note(xy, text, tx, ty, ha="right"):
         ax.annotate(text, xy=xy, xytext=(tx, ty), ha=ha, va="center",
-                    fontsize=8.5, color=INK, zorder=6,
+                    fontsize=8.5, color=INK, zorder=9,
                     arrowprops=dict(arrowstyle="-", color=GREY, lw=0.7,
                                     shrinkA=2, shrinkB=2))
 
-    # left column
-    note((-250, 252), "tubo Ø60 × 500", -290, 258)
-    note((-100, 281), "bandeja Pi 5\n+ HAT opcional", -290, 292)
-    note((-263, 240), "Camera 3\najuste ±9 mm", -300, 218)
-    note((-50, 206), "saddle + abrazadera\ncentro de masas AQUÍ", -290, 178)
-    note((-35, 152), "mejilla 120 mm\nPETG, 4 paredes", -290, 148)
-    note((-75, 123), "plato Ø150 × 8", -290, 118)
-    note((-75, 88), "deck 150 × 150 × 6", -290, 88)
-    note((-65, 45), "torre 130 × 130 × 79\nmotor AZ dentro", -290, 45)
+    note((-190, rail + 10), "perfil 2020 fijo\n(la base)", -420, rail + 10)
+    note((az_x - PLATE / 2, 3), f"placa AZ {PLATE}×{PLATE}×{PLATE_T}",
+         -420, 6)
+    note((az_x - 15, -20), "NEMA 17 #1 bajo la placa\n4 separadores Ø10×45",
+         -420, -34)
+    note((az_x - TOWER_D / 2, 26), "torre impresa Ø30\ncubo AZ dentro",
+         -420, 30)
+    note((az_x + BRG / 2, 42), "608 en la torre (z 39..46)", 250, 64, ha="left")
+    note((az_x + FLANGE_D / 2, 49), "brida Ø35 + adaptador 5 mm (4 × M4)",
+         250, 40, ha="left")
+    note((az_x + 60, arm_z), "brazo 2020 giratorio\n(largo = palanca del tubo)",
+         250, 12, ha="left")
+    note((alt_x + PLATE / 2, plate_z + 3), f"placa ALT {PLATE}×{PLATE}\n"
+         "sobre 4 separadores Ø10×45", 250, plate_z - 26, ha="left")
+    note((alt_x - MOTOR / 2, alt - 21), "NEMA 17 #2\n(detrás de la pared)",
+         -420, alt - 54)
+    note((alt_x, alt - RING_W / 2 - 2), "saddle Ø76 × 26\nel CG del tubo va AQUÍ",
+         -420, alt + 34)
 
-    # right column
-    note((75, 116), "anillo de empuje Ø150\n+ 3 postes", 290, 132, ha="left")
-    note((100, 3), "base 200 × 200 × 6\n4 × M6 al trípode", 290, 8, ha="left")
-
-    # azimuth axis (vertical, no gravitational torque)
-    ax.plot([0, 0], [-8, 330], color=ACCENT, lw=0.9, ls=(0, (6, 4)), zorder=1)
-    ax.text(-14, 326, "eje de azimut\n(vertical, sin par\ngravitatorio)",
+    ax.plot([az_x, az_x], [rail - 14, alt + 70], color=ACCENT, lw=0.9,
+            ls=(0, (6, 4)), zorder=1)
+    ax.text(az_x - 12, alt + 66, "eje de azimut\n(vertical, sin par gravitatorio)",
             ha="right", va="top", fontsize=9, color=ACCENT, fontweight="bold")
 
-    # altitude axis leaves the page: mark it at the tube centre
-    ax.plot([0], [alt], marker="o", ms=13, mfc="white", mec=ACCENT, mew=1.2,
-            zorder=7)
-    ax.plot([-4.5, 4.5], [alt - 4.5, alt + 4.5], color=ACCENT, lw=1.0, zorder=8)
-    ax.plot([-4.5, 4.5], [alt + 4.5, alt - 4.5], color=ACCENT, lw=1.0, zorder=8)
-    note((0, alt + 30), "eje de altitud\n(sale del papel)", 110, 300, ha="left")
+    ax.plot([az_x], [alt], marker="o", ms=13, mfc="white", mec=ACCENT, mew=1.2,
+            zorder=10)
+    for a, b in ((-4.5, 4.5), (4.5, -4.5)):
+        ax.plot([az_x + a, az_x + b], [alt + a, alt + b], color=ACCENT, lw=1.0,
+                zorder=11)
+    note((az_x, alt + TUBE_D / 2), "eje de altitud\n(sale del papel)",
+         az_x + 120, alt + 96, ha="left")
 
-    dim(ax, -100, 100, -16, "200 mm")
-
-    ax.set_xlim(-400, 400)
-    ax.set_ylim(-30, 342)
+    ax.set_xlim(-500, 470)
+    ax.set_ylim(rail - 30, alt + 120)
     ax.set_aspect("equal")
     ax.axis("off")
     ax.set_title("Vista lateral — montura ensamblada con tubo Ø60\n"
@@ -208,9 +250,65 @@ def side_view() -> None:
     plt.close(fig)
 
 
+# --- plate 3: altitude axis detail -------------------------------------------
+def alt_detail() -> None:
+    fig, ax = plt.subplots(figsize=(13, 6.8))
+    # horizontal axis = Y (assembly), vertical axis = Z. Axis at z = 60.
+    # y: motor -24..-18, wall 16..24, stem to 48, saddle plate 29..48, tube y 89.
+    box(ax, -30, 60 - 21, 6, 42, None, fill=FILL2)          # motor wall
+    box(ax, -MOTOR - 6, 60 - 21, 18, 42, None, fill=FILL2)  # motor body
+    box(ax, 16, 60 - BRG / 2, 8, BRG, None, hatch="////", fill="white")
+    box(ax, 24, 60 - 3.975, 17, 7.95, None, fill=FILL2)     # PETG stem
+    box(ax, 29, 60 - RING_W / 2, 19, RING_W, None)          # saddle plate
+    box(ax, 41, 60 - BRG / 2, 7, BRG, None, hatch="////", fill="white")
+    ax.add_patch(mpatches.Circle((89, 60), RING_D / 2, linewidth=1.0,
+                                 edgecolor=GREY, facecolor="none", zorder=1))
+    ax.add_patch(mpatches.Circle((89, 60), TUBE_D / 2, linewidth=1.3,
+                                 edgecolor=INK, facecolor=FILL2, zorder=2))
+
+    def note(xy, text, tx, ty, ha="left"):
+        ax.annotate(text, xy=xy, xytext=(tx, ty), ha=ha, va="center",
+                    fontsize=8.5, color=INK, zorder=6,
+                    arrowprops=dict(arrowstyle="-", color=GREY, lw=0.7,
+                                    shrinkA=2, shrinkB=2))
+
+    note((-MOTOR, 60 + 21), "NEMA 17 #2\n40 N·cm a 1,2 A", -74, 104)
+    note((20, 60 + 11), "608 de la pared (y 16..24)", 4, 96, ha="center")
+    note((32.5, 60 - 9), "vástago PETG Ø7,95\n17 mm entre rodamientos",
+         30, 14)
+    note((44.5, 60 + 11), "608 del saddle (y 41..48)", 74, 112, ha="center")
+    note((38, 60 - RING_W / 2), "plato 19 × 26 × 26\ndel saddle", 20, -6,
+         ha="center")
+    note((89, 60 + RING_D / 2), "anillo Ø76 × 26", 100, 100)
+    note((119, 60), "tubo Ø60\ncentro en y = 89", 128, 30)
+
+    dim(ax, 20.5, 44.5, 30, "24 mm entre centros")
+    ax.annotate("", xy=(89, 60), xytext=(89, 34),
+                arrowprops=dict(arrowstyle="<->", color=ACCENT, lw=0.9))
+    ax.text(91, 47, "45 mm\ndel 608 al tubo", fontsize=8, color=ACCENT)
+    ax.plot([-40, 140], [60, 60], color=ACCENT, lw=0.9, ls=(0, (6, 4)),
+            zorder=1)
+    ax.text(-86, 82, "eje de altitud (Y)", fontsize=9, color=ACCENT,
+            fontweight="bold", ha="left")
+
+    ax.set_xlim(-92, 175)
+    ax.set_ylim(-16, 122)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("Eje de altitud — el momento del tubo llega a dos 608, "
+                 "no a un voladizo\n1,10 N·m · 46 N por rodamiento · 22 MPa "
+                 "en el vástago", fontsize=12, pad=12)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.90, bottom=0.01)
+    fig.savefig(ROOT / "figures" / "alt_axis_detail.png", dpi=DPI,
+                facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     exploded()
     side_view()
-    for name in ("assembly_exploded.png", "assembly_side_view.png"):
+    alt_detail()
+    for name in ("assembly_exploded.png", "assembly_side_view.png",
+                 "alt_axis_detail.png"):
         p = ROOT / "figures" / name
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size // 1024} kB)")

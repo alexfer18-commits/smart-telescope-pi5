@@ -13,7 +13,7 @@ result is going to be published.
 | Sensor | Camera Module 3 (standard) | `rpicam-hello --list-cameras` shows it |
 | Accelerator (optional) | Hailo-8L AI HAT+ 13 TOPS | `hailo device info` sees it |
 | Motors | 2 × NEMA 17 17HS4401 | holding torque with `EN` low |
-| Drivers | 2 × A4988, heatsinked | Vref = 0.64 V set with a meter |
+| Drivers | 2 × TMC2209 (UART, 1/256) | Vref = 0.85 V with a meter, then `microsteps = 256` |
 | Supply | 12 V / 5 A brick | measured under load, not label |
 | DC-DC | 12 V → 5 V / 5 A buck | 5.0–5.1 V at the Pi's GPIO header |
 | Monitor | INA219 on the 5 V rail | `i2cdetect -y 1` shows 0x40 |

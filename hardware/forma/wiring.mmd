@@ -1,0 +1,51 @@
+graph LR
+  U1["<b>U1</b><br/>Raspberry Pi 5, 8 GB<br/><small>RASPBERRY-PI-5-8GB</small>"]
+  U2["<b>U2</b><br/>TMC2209 stepper driver carrier<br/><small>TMC2209</small>"]
+  U3["<b>U3</b><br/>TMC2209 stepper driver carrier<br/><small>TMC2209</small>"]
+  M1["<b>M1</b><br/>NEMA 17 stepper 17HS4401<br/><small>17HS4401</small>"]
+  M2["<b>M2</b><br/>NEMA 17 stepper 17HS4401<br/><small>17HS4401</small>"]
+  CAM1["<b>CAM1</b><br/>Raspberry Pi Camera Module 3<br/><small>CAMERA-MODULE-3</small>"]
+  PSU1["<b>PSU1</b><br/>12 V / 5 A power supply<br/><small>12V-5A-BRICK</small>"]
+  U4["<b>U4</b><br/>12 V to 5 V / 5 A buck converter<br/><small>BUCK-12V-5V-5A</small>"]
+  SEN1["<b>SEN1</b><br/>INA219 current/voltage monitor<br/><small>INA219</small>"]
+  MECH1["<b>MECH1</b><br/>2020 aluminium extrusion kit<br/><small>2020-KIT-4X500</small>"]
+  MECH2["<b>MECH2</b><br/>Shaft, fastener and 608ZZ bearing kit<br/><small>MECH-KIT-608ZZ</small>"]
+  BAL1["<b>BAL1</b><br/>Altitude counterweight, ~150 g<br/><small>COUNTERWEIGHT-150G</small>"]
+  OPT1["<b>OPT1</b><br/>50 mm guidescope, 200 mm focal length<br/><small>GUIDESCOPE-50-200</small>"]
+  C1["<b>C1</b><br/>Electrolytic capacitor 100 uF / 25 V<br/><small>CAP-100UF-25V</small>"]
+  C2["<b>C2</b><br/>Electrolytic capacitor 100 uF / 25 V<br/><small>CAP-100UF-25V</small>"]
+  BEAR1["<b>BEAR1</b><br/>608-2RS bearing 8 x 22 x 7 (altitude axis)<br/><small>608-2RS</small>"]
+  LOCK1["<b>LOCK1</b><br/>Loctite 638 retaining compound, 10 ml<br/><small>638-10ML</small>"]
+  SPAC1["<b>SPAC1</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC2["<b>SPAC2</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC3["<b>SPAC3</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC4["<b>SPAC4</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC5["<b>SPAC5</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC6["<b>SPAC6</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC7["<b>SPAC7</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  SPAC8["<b>SPAC8</b><br/>M4 standoff, 10 mm OD x 45 mm, 8 pcs<br/><small>M4-10X45</small>"]
+  BOLT1["<b>BOLT1</b><br/>M6 x 35 bolt + nut + washer<br/><small>M6X35-ZN</small>"]
+  BOLT2["<b>BOLT2</b><br/>M6 x 35 bolt + nut + washer<br/><small>M6X35-ZN</small>"]
+  PSU1 -.->|"12 V motor rail (V_PLUS &lt;-&gt; VMOT)"| U2
+  U2 -.->|"12 V motor rail (VMOT &lt;-&gt; VMOT)"| U3
+  U3 -.->|"12 V motor rail (VMOT &lt;-&gt; VIN_PLUS)"| U4
+  U4 -.->|"12 V motor rail (VIN_PLUS &lt;-&gt; POS)"| C1
+  C1 -.->|"12 V motor rail (POS &lt;-&gt; POS)"| C2
+  U1 -->|"5 V to Raspberry Pi (5V -&gt; VIN_MINUS)"| SEN1
+  U1 -->|"Azimuth step (GPIO17 -&gt; STEP)"| U2
+  U1 -->|"Azimuth direction (GPIO27 -&gt; DIR)"| U2
+  U1 -->|"Azimuth enable (GPIO22 -&gt; EN)"| U2
+  U1 -->|"Altitude step (GPIO23 -&gt; STEP)"| U3
+  U1 -->|"Altitude direction (GPIO24 -&gt; DIR)"| U3
+  U1 -->|"Altitude enable (GPIO25 -&gt; EN)"| U3
+  U1 -->|"I2C data (GPIO2 -&gt; SDA)"| SEN1
+  U1 -->|"I2C clock (GPIO3 -&gt; SCL)"| SEN1
+  U1 -->|"Camera CSI ribbon (CSI0 -&gt; CSI)"| CAM1
+  U2 -.->|"Azimuth coil A+ (1A &lt;-&gt; A_PLUS)"| M1
+  U2 -.->|"Azimuth coil A- (1B &lt;-&gt; A_MINUS)"| M1
+  U2 -.->|"Azimuth coil B+ (2A &lt;-&gt; B_PLUS)"| M1
+  U2 -.->|"Azimuth coil B- (2B &lt;-&gt; B_MINUS)"| M1
+  U3 -.->|"Altitude coil A+ (1A &lt;-&gt; A_PLUS)"| M2
+  U3 -.->|"Altitude coil A- (1B &lt;-&gt; A_MINUS)"| M2
+  U3 -.->|"Altitude coil B+ (2A &lt;-&gt; B_PLUS)"| M2
+  U3 -.->|"Altitude coil B- (2B &lt;-&gt; B_MINUS)"| M2

@@ -5,7 +5,7 @@
 
 Draws ``figures/torque_comparison.pdf``. The numbers are the ones worked in
 ``docs/mechanical_analysis.md`` §1: 2.5 kg tube, gravity, and the 0.28 N·m the
-17HS4401 can hold at the 1.2 A the A4988 accepts. The bar chart is logarithmic
+17HS4401 can hold at the 1.2 A the TMC2209 accepts. The bar chart is logarithmic
 because the useful case and the failure case span two orders of magnitude; on a
 linear axis the balanced bar would be invisible, which is the point.
 """
@@ -38,7 +38,7 @@ assert abs(AVAILABLE / UNBALANCED - 0.06) < 0.005  # 0.06x, cannot move
 
 def main() -> None:
     labels = ["Unbalanced altitude\n(20 cm lever)", "Balanced altitude\n(centroid on axis)",
-              "NEMA 17 available\n(1.2 A through the A4988)"]
+              "NEMA 17 available\n(1.2 A through the TMC2209)"]
     values = [UNBALANCED, BALANCED, AVAILABLE]
     colors = [BAD, ACCENT, GREY]
 

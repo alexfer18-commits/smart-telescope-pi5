@@ -1,6 +1,8 @@
-"""Stepper control for the alt-az mount: two NEMA 17 via A4988 carriers.
+"""Stepper control for the alt-az mount: two NEMA 17 via TMC2209 carriers.
 
-Two back ends share one interface:
+The TMC2209 runs at 1/256 microstepping (configured over UART, see
+``hardware/forma/wiring.md`` §4), so one step is 360/51200 = 0.00703° = 0.42
+arcmin. Two back ends share one interface:
 
 * ``GpioBackend`` drives STEP/DIR/EN directly from the Pi's GPIO with gpiozero
   (lgpio pin factory). This is the default and needs no extra hardware.
@@ -18,9 +20,20 @@ import time
 from dataclasses import dataclass, field
 from typing import Protocol
 
-STEPS_PER_REV = 200
-MICROSTEPS = 16
-STEPS_PER_DEG = STEPS_PER_REV * MICROSTEPS / 360.0
+STEPS_PER_REV = 200                 # motor full steps per revolution
+MICROSTEPS = 256                    # TMC2209 over UART; the pins stop at 16
+STEPS_PER_REV_TOTAL = STEPS_PER_REV * MICROSTEPS        # 51200
+STEPS_PER_DEG = STEPS_PER_REV_TOTAL / 360.0             # 142.22
+
+
+def degrees_to_steps(deg: float, gear_ratio: float = 1.0) -> float:
+    """Angular command -> step count, before rounding."""
+    return deg * STEPS_PER_DEG * gear_ratio
+
+
+def steps_to_degrees(steps: float, gear_ratio: float = 1.0) -> float:
+    """Step count -> angle, the inverse of :func:`degrees_to_steps`."""
+    return steps / (STEPS_PER_DEG * gear_ratio)
 
 
 @dataclass(frozen=True)
@@ -31,7 +44,7 @@ class AxisPins:
 
 
 AZ_PINS = AxisPins(step=17, direction=27, enable=22)
-ALT_PINS = AxisPins(step=5, direction=6, enable=13)
+ALT_PINS = AxisPins(step=23, direction=24, enable=25)
 
 
 class StepBackend(Protocol):
@@ -42,7 +55,7 @@ class StepBackend(Protocol):
 
 
 class GpioBackend:
-    """Direct GPIO pulse generation. A4988 needs >= 1 us on the STEP pin."""
+    """Direct GPIO pulse generation. The TMC2209 step pulse is ~100 ns; 5+ us is safe."""
 
     def __init__(self, az: AxisPins = AZ_PINS, alt: AxisPins = ALT_PINS) -> None:
         from gpiozero import DigitalOutputDevice
@@ -63,7 +76,7 @@ class GpioBackend:
 
     def enable(self, on: bool) -> None:
         for dev in self._dev.values():
-            dev["en"].value = not on        # A4988 EN is active low
+            dev["en"].value = not on        # TMC2209 ENN is active low
 
     def set_direction(self, axis: str, forward: bool) -> None:
         self._dev[axis]["dir"].value = forward
@@ -141,7 +154,7 @@ class StepperAxis:
         """Move relative to the current position; blocks until done or aborted."""
         self._abort = False
         speed = min(speed_dps or self.max_speed_dps, self.max_speed_dps)
-        steps = round(abs(delta_deg) * STEPS_PER_DEG * self.gear_ratio)
+        steps = round(abs(degrees_to_steps(delta_deg, self.gear_ratio)))
         if steps == 0:
             return
         self.backend.set_direction(self.name, delta_deg > 0)
@@ -154,7 +167,7 @@ class StepperAxis:
             self.backend.pulse(self.name, high_s)
             pulsed += 1
             time.sleep(max(period - high_s, 0.0))
-        self.position_deg += (pulsed / (STEPS_PER_DEG * self.gear_ratio)) * (
+        self.position_deg += steps_to_degrees(pulsed, self.gear_ratio) * (
             1 if delta_deg > 0 else -1)
 
     def stop(self) -> None:
@@ -164,7 +177,7 @@ class StepperAxis:
 class MotorController:
     """Two-axis facade used by the control loop.
 
-    Soft limits live here, not in the driver: an A4988 will happily drive a
+    Soft limits live here, not in the driver: a TMC2209 will happily drive a
     mount into its own frame, and a shared MQTT credential is not a safety
     interlock. Altitude is clamped to the mechanically safe range; azimuth is
     wrapped, because a full rotation is legitimate.

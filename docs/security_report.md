@@ -8,7 +8,7 @@ in the repository handover ("one MQTT credential for every client"); it is now
 resolved by per-client identities and topic ACLs, verified against a running
 broker.
 
-**There is no firmware binary.** The Pi drives the A4988 carriers from Python
+**There is no firmware binary.** The Pi drives the TMC2209 carriers from Python
 through gpiozero; the only compiled artifact in the tree is Python bytecode.
 The Arduino sketch (`firmware/stepper_bridge.ino`) is source and was reviewed as
 such, not as a binary — it was not compiled or flashed for this review.

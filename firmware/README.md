@@ -1,11 +1,11 @@
 # Firmware
 
-There are two ways to turn a step command into a pulse on the A4988, and this
+There are two ways to turn a step command into a pulse on the TMC2209, and this
 folder covers the second one.
 
 **Default: no firmware.** `pi5-software/motor_controller.py` drives STEP/DIR/EN
 directly from the Pi's GPIO through gpiozero's lgpio backend. For a 200 mm
-guidescope at 6.9 arcsec/px this is sufficient: one step is 0.45 arcsec at
+guidescope at 6.9 arcsec/px this is sufficient: one step is 25 arcsec at
 1:1 and the loop closes every few seconds, so Linux scheduling jitter of a few
 hundred microseconds costs well under a pixel.
 
@@ -16,20 +16,21 @@ USB serial. That is the protocol `SerialBackend` in `motor_controller.py`
 speaks. Flash the sketch to any AVR/ESP32 board, wire the drivers to it, and
 construct `MotorController(SerialBackend("/dev/ttyACM0"))`.
 
-## A4988 setup, because getting this wrong destroys motors
+## TMC2209 setup, because getting this wrong destroys motors
 
 | Setting | Value | Note |
 |---|---|---|
-| Microstepping | 1/16 | MS1, MS2, MS3 all high; matches `MICROSTEPS = 16` |
-| Current limit | 0.8 A | Vref = I × 8 × Rsense; with 0.1 Ω sense, Vref = 0.64 V |
-| Decay mode | mixed | leave floating |
-| Supply | 12 V | **never** feed the Pi's 5 V rail into VMOT |
-| Step pulse | ≥ 1 µs | the driver latches on the rising edge |
-| Enable | active low | `EN` pulled high disables the coils (holding torque lost) |
+| Microstepping | 1/256 | UART only: `microsteps = 256`, `intpol = 0`; matches `MICROSTEPS = 256` |
+| Current limit | 0.6 A RMS | Vref 0.85 V with Rsense 0.11 Ω (1.70 V for 1.2 A RMS) |
+| UART address | AZ 0, ALT 1 | MS1/MS2 strap the node address, not the step size |
+| Supply | 12 V | **never** feed the Pi's 5 V rail into VM |
+| Step pulse | ≥ 100 ns | the driver latches on the rising edge; 5 µs is what the sketch sends |
+| Enable | active low | `ENN` pulled high disables the coils (holding torque lost) |
 
-The driver heatsink is not decorative. At 0.8 A continuous the carrier reaches
-~70 °C; without airflow the thermal shutdown trips mid-slew and the mount
-silently loses position. Mount the drivers where air moves, or add a 40 mm fan.
+The driver heatsink is not decorative. At 1.2 A RMS the carrier reaches ~70 °C
+without airflow; the thermal shutdown trips mid-slew and the mount silently
+loses position. At the 0.6 A RMS this build sets it stays close to ambient, but
+still mount both drivers where air moves.
 
 ## Protocol
 

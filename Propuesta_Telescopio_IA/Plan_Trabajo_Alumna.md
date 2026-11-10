@@ -21,18 +21,18 @@ Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos
 
 ### Mes 1 — Compra y puesta en marcha de la Pi 5 (diciembre 2026)
 
-- Cerrar la compra del material pendiente: Pi Camera Module 3, 2 × A4988, kit de extrusión 2020, fuente 12 V/5 A, guías 50 mm, INA219. El Hailo-8L es opcional y se decide en el mes 4.
+- Cerrar la compra del material pendiente: Pi Camera Module 3, 2 × TMC2209, kit de extrusión 2020, fuente 12 V/5 A, guías 50 mm, INA219. El Hailo-8L es opcional y se decide en el mes 4.
 - Grabar Raspberry Pi OS 64-bit (kernel 6.12) y fijar las versiones del manifiesto: picamera2 0.3.39, ONNX Runtime 1.31.1, astropy 8.0.2, gpiozero 2.0.1.post3.
 - Probar la cámara con `create_still_configuration()` y `capture_array()`; guardar un frame de referencia.
-- Probar los dos NEMA 17 con los A4988: pulso, dirección y micropaso; verificar que no se pierde paso a 5 °/s.
+- Probar los dos NEMA 17 con los TMC2209: pulso, dirección y micropaso (UART a 1/256); verificar que no se pierde paso a 5 °/s.
 - **Entregable:** `docs/hardware_inventory.md` actualizado con precios reales, frame de primera luz y registro de la prueba de motores.
 - **Hito:** la Pi 5 captura y mueve ambos ejes sin intervención manual.
 
 ### Mes 2 — Montaje mecánico y verificación (enero 2027)
 
-- Armar la estructura de extrusión 2020 (base, torre, deck, horquilla) y las piezas impresas cortas.
+- Armar la estructura de extrusión 2020 (base, torre azimutal, brazo giratorio, placa de altitud) y las piezas impresas cortas.
 - Montar el tubo, buscar el centro de masa real con el método del tarugo y añadir el contrapeso de ~150 g si el ocular lo desplaza.
-- Medir la holgura y el backlash por aproximación direccional; ajustar la corriente de los A4988 a 1.2 A (Vref 0.96 V).
+- Medir la holgura y el backlash por aproximación direccional; ajustar la corriente de los TMC2209 a 0.6 A RMS (Vref 0.85 V), y a 1.2 A (Vref 1.70 V) si el eje de altitud pierde pasos.
 - Verificar la flecha del voladizo de 200 mm y que el tubo no cae con los motores desenergizados.
 - **Entregable:** montura armada, fotos de montaje, registro de equilibrio y backlash.
 - **Hito:** centro de masa a ±8 mm del eje de altitud y backlash < 0.5°.
@@ -51,7 +51,7 @@ Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos
 - Sintonizar el PID por relay autotuning; limitar anti-windup y filtrar la derivada.
 - Correr 30 episodios de apuntado con objetivos fijos y medir el error con un solve independiente.
 - **Entregable:** lazo cerrado funcionando y log de 30 episodios con error por objetivo.
-- **Hito:** error de apuntado ≤ 10 arcmin RMS; si no se alcanza, documentar la causa (resolución de paso, flexión o centroidado).
+- **Hito:** error de apuntado ≤ 10 arcmin RMS; si no se alcanza, documentar la causa (backlash, flexión del vástago o centroidado — la resolución de paso ya está en 0.42 arcmin).
 
 ### Mes 5 — Benchmark de las 3 arquitecturas (abril 2027)
 
@@ -74,5 +74,5 @@ Este plan es el operativo de la alumna. La Sección V del paper agrupa los hitos
 
 - **Clima:** solo dos noches al mes de cielo oscuro. Se aplica un colchón del 20 % a los meses 3 y 4; si se pierden dos noches seguidas, se prioriza el mes 5.
 - **Hailo-8L:** depende de un host x86 para compilar el HEF. Si no aparece, E1 y E3 se miden y E2 se reporta como no medido.
-- **Precisión:** si el error de paso de ±5.4 arcmin impide bajar de 10 arcmin, se añade la correa 5:1 (±1.08 arcmin) antes que el TMC2209; el TMC2209 mejora resolución y ruido, no el error de paso.
-- **Presupuesto:** el material pendiente son \$168; con Hailo-8L, \$238. Cualquier desviación se anota en el BOM el mismo día.
+- **Precisión:** el TMC2209 a 1/256 ya está instalado, así que la resolución (0.42 arcmin) no es el límite; el error de paso de ±5.4 arcmin sí lo es, y solo lo divide la correa 5:1 (±1.08 arcmin). Si el apuntado no baja de 10 arcmin, esa es la compra siguiente.
+- **Presupuesto:** el material pendiente son \$173; con Hailo-8L, \$243 (el instrumento completo, \$283 / \$353). Cualquier desviación se anota en el BOM el mismo día.
