@@ -1,5 +1,8 @@
 # Plan de trabajo de 6 meses — Alumna
 
+**Autores:** Tuma Zambrano Nashla Carolina (NTUMA6749@pucesm.edu.ec) · Alex Fernando Ricaurte Segovia (africaurte@pucesm.edu.ec)
+**Afiliación:** Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador
+
 **Proyecto:** smart-telescope-pi5 — Edge-AI on low-cost embedded hardware for autonomous celestial object pointing
 **Inicio:** 1 de diciembre de 2026 · **Fin:** 31 de mayo de 2027
 **Dedicación:** media jornada (20 h/semana), con acceso a cielo oscuro al menos dos noches al mes.

@@ -1,8 +1,8 @@
 ---
 title: "Edge-AI on Low-Cost Embedded Hardware for Autonomous Celestial Object Pointing: A Comparative Study of CPU, Accelerator, and Cloud Inference"
 author:
-  - "Author Name, Member, IEEE"
-  - "Co-Author Name"
+  - "Tuma Zambrano Nashla Carolina, Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador, NTUMA6749@pucesm.edu.ec"
+  - "Alex Fernando Ricaurte Segovia, Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador, africaurte@pucesm.edu.ec"
 date: "Manuscript submitted November 2026"
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: "Edge-AI en hardware embebido de bajo coste para el apuntado autónomo de objetos celestes: estudio comparativo de inferencia en CPU, acelerador y nube"
 author:
-  - "Author Name, Member, IEEE"
-  - "Co-Author Name"
+  - "Tuma Zambrano Nashla Carolina, Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador, NTUMA6749@pucesm.edu.ec"
+  - "Alex Fernando Ricaurte Segovia, Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador, africaurte@pucesm.edu.ec"
 date: "Manuscrito presentado en noviembre de 2026"
 lang: es
 ---

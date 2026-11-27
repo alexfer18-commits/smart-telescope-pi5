@@ -1,7 +1,10 @@
 ---
 title: "Edge-AI on Low-Cost Embedded Hardware for Autonomous Celestial Object Pointing"
 subtitle: "A comparative study of CPU, accelerator, and cloud inference"
-author: "Alex Ricaurte"
+author:
+  - "Tuma Zambrano Nashla Carolina (NTUMA6749@pucesm.edu.ec)"
+  - "Alex Fernando Ricaurte Segovia (africaurte@pucesm.edu.ec)"
+institute: "Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador"
 date: "Noviembre 2026"
 theme: metropolis
 aspectratio: 169
