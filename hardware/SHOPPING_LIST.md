@@ -1,110 +1,84 @@
-# Lista de compras — montura alt-azimut
+# Lista de compras — montura alt-azimut con reductora
 
-Solo lo que falta: la Pi 5 (8 GB) y **los dos** NEMA 17 (17HS4401) ya están en
-casa. Precios indicativos en USD, noviembre 2026.
+Solo lo que falta. La Pi 5, los dos NEMA 23, los dos TB6600, los encoders, el
+IMU, el GPS, el TFT y la cámara ya están en casa. Precios indicativos en USD,
+diciembre 2026.
 
-> Both NEMA 17 in possession → $15 less to buy than the previous revision of the
-> BOM, and $30 less than the first sketch, which still listed two motors as
-> purchases. Total hardware cost to complete the instrument: **$168 without
-> Hailo** ($238 with it).
+## Camino crítico — $165
 
-## Camino crítico — $70
-
-Los tres artículos con más plazo de entrega y sin los cuales no hay instrumento.
-Pídelos juntos y el mismo día: son los que marcan la fecha de la primera prueba.
+Lo que tiene plazo largo o sin lo cual no hay instrumento.
 
 | Componente | Especificación | Cant. | Precio | Link | Prioridad |
 |---|---|---|---|---|---|
-| Pi Camera Module 3 | standard, 12 MP, 1.55 µm, autofoco, CSI-2 | 1 | $25 | [Adafruit #5657](https://www.adafruit.com/product/5657) | **Alta** |
-| Fuente 12 V | 5 A mínimo, conector 5.5×2.1 mm, regulada | 1 | $15 | [Amazon](https://www.amazon.com/s?k=12V+5A+power+supply+5.5mm+barrel) | **Alta** |
-| Extrusión 2020 | 4 × 500 mm + esquinas + T-nuts | 1 kit | $30 | [Amazon](https://www.amazon.com/s?k=2020+aluminum+extrusion+kit) | **Alta** |
+| **Reductora planetaria** | NEMA 23, 10:1, holgura ≤15 arcmin, salida 8 mm | 2 | $130 | [Amazon](https://www.amazon.com/s?k=nema+23+planetary+gearbox+10%3A1) | **Crítica** |
+| Fuente 24 V | 10 A mínimo, 240 W, regulada | 1 | $30 | [Amazon](https://www.amazon.com/s?k=24V+10A+power+supply) | **Alta** |
+| Extrusión 2020 | 4 × 500 mm + esquinas + T-nuts | 1 kit | $35 | [Amazon](https://www.amazon.com/s?k=2020+aluminum+extrusion+kit) | **Alta** |
 
-**Subtotal crítico: $70.** Con la cámara se mide, con la fuente se mueve y con la
-extrusión se sostiene. Sin los tres, ninguna de las tres cosas.
+**Subtotal crítico: $195.** La reductora decide si el instrumento alcanza los
+10 arcmin; sin ella el NEMA 23 a 1/32 da 3.375 arcmin/paso y el error de paso
+queda en ±5.4 arcmin, que consume más de la mitad del presupuesto.
 
-Los dos TMC2209 y el buck **también son obligatorios** para energizar el sistema,
-pero no son camino crítico: se encuentran en cualquier tienda local y llegan en
-días, mientras que la cámara y el kit de extrusión vienen de fuera. Van en el
-mismo carrito si el envío es gratis a partir de cierto monto.
-
-## Electrónica de control
+## Electrónica de potencia
 
 | Componente | Especificación | Cant. | Precio | Link | Prioridad |
 |---|---|---|---|---|---|
-| TMC2209 | módulo con Rsense 0,11 Ω, UART, 1/256 | 2 | $15 | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver+UART) | **Alta** |
-| Buck 12→5 V | 5 V / 5 A, salida ajustable o USB-C, ≥ 90 % | 1 | $8 | [Amazon](https://www.amazon.com/s?k=12V+to+5V+5A+buck+converter+USB-C) | **Alta** |
+| Buck 24→5 V | 5 V / 5 A, ≥ 90 % | 1 | $12 | [Amazon](https://www.amazon.com/s?k=24V+to+5V+5A+buck+converter+USB-C) | **Alta** |
+| Condensador | 100 µF / 35 V electrolítico | 2 | $2 | [Amazon](https://www.amazon.com/s?k=100uF+35V+electrolytic+capacitor) | **Alta** |
+| INA219 | shunt I²C, 0x40 | 1 | $5 | [Adafruit #904](https://www.adafruit.com/product/904) | Media |
 
-**Subtotal control: $23.** Un TMC2209 por eje; no se comparte driver entre azimut y
-altitud.
+Los dos condensadores van uno por TB6600, en la bornera de alimentación. Sin
+ellos el driver se recalienta en los picos de corriente y el motor pierde pasos
+sin aviso.
 
-## Mecánica y óptica
+## Mecánica y fijación
 
 | Componente | Especificación | Cant. | Precio | Link | Prioridad |
 |---|---|---|---|---|---|
-| Tornillería | M2, M2.5, M3, M4, M5, M6 + tuercas nyloc | 1 kit | $12 | [Amazon](https://www.amazon.com/s?k=m3+m4+m5+stainless+socket+head+assortment) | **Alta** |
-| Rodamientos 608ZZ | 8×22×7 mm, sellados | 4 | $6 | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) | **Alta** |
+| Tornillería | M3, M4, M5, M6, M8 + nyloc | 1 kit | $15 | [Amazon](https://www.amazon.com/s?k=m3+m4+m5+stainless+socket+head+assortment) | **Alta** |
+| Rodamientos 608ZZ | 8×22×7, sellados | 4 | $6 | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) | **Alta** |
+| Eje Ø8 | acero inoxidable, 8 × 300 mm | 1 | $8 | [Amazon](https://www.amazon.com/s?k=8mm+stainless+steel+rod+300mm) | **Alta** |
 | Anillo de empuje | lazy susan Ø150 mm, acero | 1 | $10 | [Amazon](https://www.amazon.com/s?k=lazy+susan+bearing+150mm) | Media |
-| Eje Ø8 | acero inoxidable, 8 mm × 300 mm | 1 | $8 | [Amazon](https://www.amazon.com/s?k=8mm+stainless+steel+rod+300mm) | Media |
-| Insertos térmicos | M3 y M4, para PETG | 1 kit | $9 | [Amazon](https://www.amazon.com/s?k=heat+set+inserts+m3+m4+kit) | Media |
-| Guidescope | 50 mm, 200 mm FL, con anillas | 1 | $55 | [Amazon](https://www.amazon.com/s?k=50mm+guidescope+200mm) | **Alta** |
-| Trípode | cualquier EQ-1/GEM con plato de 1/4" o 3/8" | 1 | — | ya disponible | Media |
-
-**Subtotal mecánica y óptica: $100** (sin trípode, sin la extrusión del camino
-crítico).
+| Insertos térmicos | M3, M4, M5 para PETG | 1 kit | $9 | [Amazon](https://www.amazon.com/s?k=heat+set+inserts+m3+m4+m5+kit) | Media |
+| Acople rígido | 8→8 mm, 20 mm diá., prisioneros M4 | 2 | $12 | [Amazon](https://www.amazon.com/s?k=8mm+rigid+shaft+coupler) | **Alta** |
+| Placa de cámara | 1/4-20, aluminio | 1 | $5 | [Amazon](https://www.amazon.com/s?k=1%2F4-20+camera+mounting+plate) | Media |
+| Trípode | cualquier EQ-1/GEM con plato 1/4" o 3/8" | 1 | — | ya disponible | Media |
 
 ## Medición y opcionales
 
 | Componente | Especificación | Cant. | Precio | Link | Prioridad |
 |---|---|---|---|---|---|
-| INA219 | shunt I²C, 0x40, 26 V / 3.2 A | 1 | $5 | [Adafruit #904](https://www.adafruit.com/product/904) | Media |
-| Condensador | 100 µF / 25 V electrolítico | 2 | $2 | [Amazon](https://www.amazon.com/s?k=100uF+25V+electrolytic+capacitor) | **Alta** |
-| Correa GT2 | 2 poleas 20T + correa 200 mm (reducción 5:1) | 1 | $15 | [Amazon](https://www.amazon.com/s?k=GT2+timing+belt+pulley+20T+kit) | Baja |
-| TMC2209 extra | repuesto, 1/256, UART | 1 | $8 | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver+UART) | Baja |
-| Hailo-8L AI HAT+ | 13 TOPS, para E2 (requiere host x86) | 0–1 | $70 | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) | Baja |
-
-El condensador de 100 µF no es opcional aunque esté en esta tabla: sin él el
-driver se recalienta en los picos de corriente. Uno por driver; van en el pedido
-crítico si no tienes alguno suelto.
+| AS5600 extra | 12 bits, I²C, para el segundo eje | 1 | $5 | [Amazon](https://www.amazon.com/s?k=AS5600+magnetic+encoder) | **Alta** |
+| TCA9548A | multiplexor I²C, dos AS5600 a 0x36 | 1 | $5 | [Adafruit #2717](https://www.adafruit.com/product/2717) | **Alta** |
+| Hailo-8L AI HAT+ | 13 TOPS, PCIe, para E2 | 0–1 | $70 | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) | Media |
 
 ## Resumen
 
 | Bloque | Coste |
 |---|---|
-| Camino crítico (Camera 3, fuente, extrusión) | $70 |
-| Electrónica de control (2× TMC2209, buck) | $23 |
-| Mecánica y óptica (tornillería, rodamientos, anillo, eje, insertos, guidescope) | $100 |
-| Medición (INA219 + 2 condensadores) | $7 |
-| **Total del carrito** | **$200** |
-| Opcionales (correa 5:1) | +$15 |
-| Opcional Hailo-8L (más host x86) | +$70 |
+| Camino crítico (2 reductoras, fuente 24 V, extrusión) | $195 |
+| Potencia (buck, condensadores, INA219) | $19 |
+| Mecánica y fijación | $65 |
+| Medición (segundo AS5600 + mux) | $10 |
+| **Total del carrito sin Hailo** | **$289** |
+| Opcional Hailo-8L | +$70 |
 
-**El carrito son $195; el instrumento son $168.** La diferencia ($27) es
-consumible que no entra en el BOM por pieza: el kit de tornillería y el de
-insertos térmicos se compran por surtido y sobran, y los dos condensadores son
-recambio. El BOM presupuesta la mecánica en bloque a $50; esta lista la detalla
-en $75, que es lo que cuesta de verdad pedirla. Para pagar, usa el carrito; para
-citar el coste del instrumento, usa el BOM.
+El carrito ($289) supera el "por comprar" del BOM ($264) por $25: el BOM agrupa
+tornillería, rodamientos, eje e insertos en una sola línea de $30, y pedirlos
+por separado cuesta $65. Para pagar usa el carrito; para citar el coste del
+instrumento usa el BOM.
 
 ## Orden de pedido sugerido
 
-Qué pedir, y en qué orden llega:
+1. **Reductoras ($130).** Plazo más largo y decisión irreversible: si la holgura
+   declarada supera 20 arcmin, busca otra antes de comprar. Mientras llegan, se
+   imprimen las piezas y se prueba el ajuste de los rodamientos.
+2. **Extrusión 2020 ($35)** en el mismo pedido, para no pagar dos envíos.
+3. **Tornillería + rodamientos + eje + insertos + acoples ($50).** Sin esto la
+   extrusión no se monta aunque llegue antes.
+4. **Fuente 24 V + buck + condensadores ($44).** Cuando ya haya algo que mover.
+5. **Segundo AS5600 ($5)** antes de la primera sesión de caracterización.
+6. **INA219 ($5)** antes de la primera medición de energía, no antes.
+7. **Hailo-8L ($70)** solo cuando exista el host x86 para compilar el `.hef`.
+   Comprarlo antes no desbloquea la condición E2.
 
-1. **Extrusión 2020 ($30).** Es el plazo más largo y lo que permite imprimir y
-   montar la estructura. Mientras espera, se imprimen las piezas de
-   `hardware/*.scad` y se prueba el ajuste de los rodamientos.
-2. **Tornillería + rodamientos + eje + insertos + anillo ($45)**, en el mismo
-   pedido: sin ellos la extrusión no se puede montar aunque llegue antes.
-3. **Pi Camera Module 3 ($25).** Con la estructura armada y el eje de altitud
-   girando, la cámara es lo que convierte el montaje en instrumento.
-4. **Fuente 12 V + 2× TMC2209 + buck ($38).** Último bloque, cuando ya hay algo
-   que mover: así no se acumulan drivers sin montura donde probarlos.
-5. **Guidescope ($55)** cuando ambos ejes giren: sin óptica no se puede medir el
-   error de apuntado, pero sí se puede validar la mecánica.
-6. **INA219 ($5)** antes de la primera sesión de medición real, no antes.
-7. **Correa 5:1 y TMC2209 ($31)** solo si el apuntado medido no baja de
-   10 arcmin. `docs/mechanical_analysis.md` §2.3 explica por qué la correa va
-   antes que el driver.
-8. **Hailo-8L ($70)** solo cuando exista el host x86 para compilar el `.hef`;
-   comprarlo antes no desbloquea la condición E2.
-
-**Critical path: Pi Camera 3 + fuente 12V + aluminio 2020 = $70 (sin esto no se puede energizar el sistema).**
+**Camino crítico: 2 reductoras + fuente 24 V + aluminio 2020 = $195.**

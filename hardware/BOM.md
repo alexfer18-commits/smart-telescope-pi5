@@ -1,98 +1,85 @@
 # Bill of Materials
 
-Prices are indicative retail, USD, November 2026. The design target is a
-pointing instrument, not an imaging rig: the guidescope is deliberately modest.
+Precios indicativos en USD, diciembre 2026. El objetivo es un instrumento de
+apuntado con cámara mirrorless, no un equipo de astrofotografía de cielo
+profundo: la óptica es la lente de kit.
 
-**Status legend.** ✅ already owned · 🛒 still to buy. The running total at the
-bottom counts **only the 🛒 rows**, because the ✅ rows are already paid for.
+**Leyenda.** ✅ ya en posesión · 🛒 por comprar. El total del pie cuenta **solo
+las filas 🛒**, porque las ✅ ya están pagadas.
 
 | # | Componente | Modelo | Cant. | Unit. (USD) | Subtotal | Estado | Proveedor sugerido |
 |---|---|---|---|---|---|---|---|
-| 1 | Compute | Raspberry Pi 5, 8 GB | 1 | 80 | 80 | ✅ En posesión | — |
-| 2 | Steppers (azimut + altitud) | NEMA 17, 17HS4401 | 2 | 15 | 30 | ✅ En posesión (2 unidades) | — |
-| 3 | Sensor | Raspberry Pi Camera Module 3 (standard) | 1 | 25 | 25 | 🛒 Por comprar | [Adafruit #5657](https://www.adafruit.com/product/5657) |
-| 4 | Drivers | TMC2209 carrier (Rsense 0,11 Ω, UART) | 2 | 7,50 | 15 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=TMC2209+stepper+driver) |
-| 5 | PSU | 12 V / 5 A brick | 1 | 15 | 15 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=12V+5A+power+supply+5.5mm+barrel) |
-| 6 | DC-DC | 12 V → 5 V / 5 A buck (Pi 5 rail) | 1 | 8 | 8 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=12V+to+5V+5A+buck+converter+USB-C) |
-| 7 | Frame | Extrusión 2020: 4 × 500 mm + esquinas + T-nuts | 1 kit | 30 | 30 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=2020+aluminum+extrusion+kit) |
-| 8 | Mechanics | 4 × 608ZZ (**se usan 3**), eje Ø8 × 300, tornillería M2–M6, insertos | 1 kit | 20 | 20 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) + 3D print |
-| 9 | Optics | 50 mm guidescope, 200 mm FL | 1 | 55 | 55 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=50mm+guidescope+200mm) |
-| 10 | Telemetry | INA219 shunt monitor | 1 | 5 | 5 | 🛒 Por comprar | [Adafruit #904](https://www.adafruit.com/product/904) |
-| 11 | Accelerator (opcional) | Hailo-8L AI HAT+ (13 TOPS) | 0–1 | 70 | 0 / 70 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) |
+| 1 | Cómputo | Raspberry Pi 5, 8 GB | 1 | 80 | 80 | ✅ En posesión | — |
+| 2 | Acelerador | Hailo-8L AI HAT+ (13 TOPS) | 1 | 70 | 70 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=Raspberry+Pi+AI+HAT+13+TOPS) |
+| 3 | Motores | NEMA 23 JK57HS76-3004X-04 (3.0 A, 1.9 N·m) | 2 | 30 | 60 | ✅ En posesión | — |
+| 4 | Drivers | TB6600 9–42 V, 4 A, 1/1–1/32 | 2 | 10 | 20 | ✅ En posesión | — |
+| 5 | **Reductores** | Planetaria NEMA 23, 10:1, holgura ≤15 arcmin | 2 | 65 | 130 | 🛒 **Por comprar** | [Amazon](https://www.amazon.com/s?k=nema+23+planetary+gearbox+10%3A1) |
+| 6 | Sensor | Sony ZV-E10 II (cuerpo) + lente E PZ 16-50 mm | 1 | — | — | ✅ En posesión | — |
+| 7 | Encoder | AS5600, 12 bits, I²C | 2 | 5 | 10 | ✅ En posesión (1) | — |
+| 8 | IMU | GY-91 (MPU9250 + BMP280) | 1 | 10 | 10 | ✅ En posesión | — |
+| 9 | GNSS | GPS NEO6M | 1 | 10 | 10 | ✅ En posesión | — |
+| 10 | Pantalla | TFT 5" HDMI 800×480 | 1 | 30 | 30 | ✅ En posesión | — |
+| 11 | PSU | Fuente 24 V / 10 A (240 W) | 1 | 30 | 30 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=24V+10A+power+supply) |
+| 12 | DC-DC | Buck 24 V → 5 V / 5 A (Pi 5 + periféricos) | 1 | 12 | 12 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=24V+to+5V+5A+buck+converter) |
+| 13 | Marco | Extrusión 2020: 4 × 500 mm + esquinas + T-nuts | 1 kit | 35 | 35 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=2020+aluminum+extrusion+kit) |
+| 14 | Mecánica | 4 × 608ZZ, eje Ø8 × 300, tornillería M3–M8, insertos | 1 kit | 30 | 30 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=608ZZ+bearing+8x22x7) + impresión 3D |
+| 15 | Acople | Acople rígido 8→8 mm, 20 mm diá. | 2 | 6 | 12 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=8mm+rigid+shaft+coupler) |
+| 16 | Energía | INA219 shunt I²C (medición de energía) | 1 | 5 | 5 | 🛒 Por comprar | [Adafruit #904](https://www.adafruit.com/product/904) |
+| 17 | Fijación | Tornillo 1/4-20 + placa de cámara | 1 | 5 | 5 | 🛒 Por comprar | [Amazon](https://www.amazon.com/s?k=1%2F4-20+camera+mounting+plate) |
+| 18 | Bus I²C | TCA9548A, multiplexor 8 canales (dos AS5600 a 0x36) | 1 | 5 | 5 | 🛒 Por comprar | [Adafruit #2717](https://www.adafruit.com/product/2717) |
 
 ## Total
 
 | Escenario | Suma |
 |---|---|
-| En posesión (ya pagado) | **$110** (líneas 1–2: Pi 5 + 2 × NEMA 17) |
-| **Por comprar, sin acelerador** | **$173** (líneas 3–10) |
-| Por comprar, con Hailo-8L | $243 (líneas 3–11) |
-| Coste total del instrumento, sin acelerador | $283 |
-| Coste total del instrumento, con acelerador | $353 |
+| En posesión (ya pagado, sin cámara) | **$220** (líneas 1, 3, 4, 7–10) |
+| **Por comprar, sin Hailo** | **$264** (líneas 5, 11–18) |
+| Por comprar, con Hailo-8L | **$334** |
+| Instrumento completo, sin Hailo | $484 |
+| Instrumento completo, con Hailo | $554 |
 
-Dos líneas cambiaron respecto a la revisión anterior. Los **motores** pasan de
-🛒 a ✅ (−$15 en la compra, sin mover el total, porque ya estaban sumados). Los
-**drivers** pasan de 2 × A4988 ($10) a 2 × TMC2209 ($15): +$5, a cambio de 1/256
-en vez de 1/16 (0,42 arcmin/paso contra 6,75) y del UART. Neto sobre el total
-del instrumento: **$278 → $283**.
+La cámara no entra en la suma: la ZV-E10 II cuesta más que todo el resto del
+instrumento junto y no es un componente que este proyecto compre. Se reporta
+aparte para que la comparación con una montura comercial sea honesta.
 
-El **segundo 608 del eje de altitud** no añade una línea: el kit de mecánica ya
-trae 4 y ahora se usan 3 (torre AZ, pared ALT y plato del saddle), con uno de
-repuesto. Coste del cambio: **$0**.
+## Qué cambió respecto a la revisión anterior
 
-Respecto al primer esbozo del BOM, que listaba los dos
-motores como compra, el ahorro en la compra sí es de **$30**.
+| Cambio | Efecto |
+|---|---|
+| NEMA 17 → NEMA 23 | +$30 en motores (ya en posesión) |
+| TMC2209 → TB6600 | −$5 (ya en posesión) |
+| **Reductoras planetarias 10:1** | **+$130, la compra que decide el proyecto** |
+| 12 V / 5 A → 24 V / 10 A | +$15 |
+| Buck 12→5 → 24→5 | +$4 |
+| Camera Module 3 → ZV-E10 II | −$25 de compra, cámara ya en posesión |
+| Guidescope 50 mm → lente de kit | −$55 |
+| Acoples rígidos 8→8 | +$12 |
+| Placa de cámara 1/4-20 | +$5 |
 
-## Note on the two NEMA 17 in possession
+El total a comprar pasa de **$173 a $334** con Hailo. El aumento es casi todo la
+reductora, y es el gasto que convierte el proyecto de "otra montura motorizada"
+en el experimento que el paper describe.
 
-> Both motors are 17HS4401 (1.8°/step, 1.7A/phase, 40 N·cm holding torque).
-> Verify they are identical before assembly — mismatched motors would break the
-> control loop symmetry.
+## Notas de selección
 
-A quick check, before they go on the mount: same label on both bodies, and the
-four coil leads read ~2.4 Ω per phase pair with a multimeter (§3.2 of the
-assembly guide). Two different 17HS4401 batches rarely differ, but a 40 N·cm and
-a 45 N·cm unit on opposite axes show up as unequal settling times and a control
-loop tuned for one axis that overshoots on the other.
+**La reductora.** Es la pieza crítica y la única que puede hundir el objetivo de
+10 arcmin. Buscar planetaria NEMA 23 con:
 
-The same note in Spanish, kept from the previous revision because it is what
-fixes the driver current:
+- relación 10:1 (5:1 también sirve, pero deja menos margen de par);
+- holgura declarada ≤ 15 arcmin referida a la salida, idealmente ≤ 5 arcmin;
+- eje de salida 8 mm, para reutilizar el acople y el hub;
+- brida de 57 mm con la rejilla 47.14 mm, para atornillar al soporte impreso.
 
-> El NEMA 17 en posesión (17HS4401) tiene 1.8°/step, 1.7 A por fase. Verificar
-> que el driver soporte esta corriente.
+Si el proveedor no declara holgura, asumir 20–30 arcmin. El AS5600 la mide en
+una tarde y ese número es el que entra al paper.
 
-Con el TMC2209 la respuesta cambia de signo: **sí a 1.2 A, y con margen**. El
-TMC2209 entrega hasta 2 A RMS con disipador, así que el límite ya no es el chip
-sino lo que se le pida. `docs/mechanical_analysis.md` calcula que el par
-necesario con el tubo equilibrado es ~0.045 N·m contra los 0.28 N·m disponibles:
-**1.2 A RMS da más de 6× de margen** y el driver ni se calienta.
+**El Hailo-8L** aparece como compra porque no está en la factura. Si ya lo
+tienes, muévelo a ✅ y el total a comprar baja a **$264**.
 
-Fórmula del datasheet con Rsense = 0.11 Ω (el valor de los módulos habituales):
+**Los dos AS5600.** La factura trae uno. El segundo va en el otro eje: sin
+encoder en ambos no se puede separar holgura de azimut y de altitud, y el modelo
+necesita las dos señales. Cuesta $5 y es el instrumento de medida del
+experimento.
 
-```
-I_RMS = (Vref / 2.5 V) × (325 mV / (Rsense + 20 mΩ)) / √2  =  0.707 × Vref
-Vref(0.85 V) = 0.60 A RMS      Vref(1.70 V) = 1.20 A RMS
-```
-
-El ajuste de este BOM es **Vref = 0.85 V**, o sea 0.60 A RMS: el motor queda al
-35 % de su corriente nominal y el margen de par baja de 6× a ~3×. El presupuesto
-de ±8 mm de `docs/mechanical_analysis.md` supone 1.2 A; si se quiere ese
-presupuesto, Vref = 1.70 V.
-
-Procedimiento y advertencias en `hardware/forma/wiring.md` §4. Los dos drivers
-se ajustan **al mismo Vref**, o el eje de altitud se quedará corto antes que el
-de azimut.
-
-## Two corrections to the original sketch of this BOM
-
-1. **The 12 V rail cannot feed the Pi.** TMC2209 needs 4.75–29 V for the steppers;
-   the Pi 5 needs a clean 5 V / 5 A. A buck converter is not optional — it is
-   the difference between a working instrument and a brown-out loop.
-2. **The guidescope adds $55.** It is in the BOM because the plate scale
-   (≈ 6.9 arcsec/px at 200 mm with 1.55 µm pixels, 2×2 binned) is what makes
-   the pointing-error claim measurable. Without it the camera has a 66° field
-   and no astrometric solution is stable enough to be a reference.
-
-Costs exclude the host used for model training, any 3D-printing time, and the
-x86 host needed to compile the Hailo HEF (`docs/architecture.md`).
-Print files: `hardware/*.scad` (OpenSCAD 2021.01 or newer).
+**Lo que no se compra.** Guidescope, Camera Module 3, TMC2209, fuente de 12 V y
+buck de 12 V quedan fuera: el cambio de sensor y de driver los vuelve inútiles.

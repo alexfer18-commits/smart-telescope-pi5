@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Torque envelope of the altitude axis.
+"""Torque envelope of the altitude axis, old drive vs new.
 
     python figures/torque_comparison.py
 
 Draws ``figures/torque_comparison.pdf``. The numbers are the ones worked in
-``docs/mechanical_analysis.md`` §1: 2.5 kg tube, gravity, and the 0.28 N·m the
-17HS4401 can hold at the 1.2 A the TMC2209 accepts. The bar chart is logarithmic
-because the useful case and the failure case span two orders of magnitude; on a
-linear axis the balanced bar would be invisible, which is the point.
+``docs/mechanical_analysis.md`` §1: a 0.75 kg payload (ZV-E10 II + kit lens +
+saddle) 100 mm off the altitude axis needs 0.74 N·m. The NEMA 17 direct drive
+gives 0.28 N·m and cannot hold it; the NEMA 23 behind a 10:1 planetary gives
+17.1 N·m and does not care. The chart is logarithmic because the three drives
+span two orders of magnitude, and the point is that torque stopped being the
+constraint — backlash is.
 """
 
 from __future__ import annotations
@@ -28,43 +30,43 @@ GREY = "#8a8a8a"
 ACCENT = "#1f4e79"
 BAD = "#b03a2e"
 
-AVAILABLE = 0.28   # N·m, 40 N·cm x (1.2 A / 1.7 A)
-UNBALANCED = 4.91  # N·m, 2.5 kg x 9.81 x 0.20 m
-BALANCED = 0.045   # N·m, bearing friction + inertia, centroid on the axis
+REQUIRED = 0.736   # N·m, 0.75 kg x 9.81 x 0.10 m
+N17 = 0.28         # N·m, 17HS4401 at 1.2 A through the TMC2209
+N23 = 1.9          # N·m, JK57HS76-3004X-04 at 3.0 A, direct
+N23_GB = 17.1      # N·m, 1.9 x 10 x 0.9
 
-assert abs(AVAILABLE / BALANCED - 6.2) < 0.05   # 6.2x margin
-assert abs(AVAILABLE / UNBALANCED - 0.06) < 0.005  # 0.06x, cannot move
+assert abs(N17 / REQUIRED - 0.38) < 0.01        # short by 2.6x
+assert abs(N23 / REQUIRED - 2.58) < 0.02        # direct is enough
+assert abs(N23_GB / REQUIRED - 23.2) < 0.2      # gearbox is not the problem
 
 
 def main() -> None:
-    labels = ["Unbalanced altitude\n(20 cm lever)", "Balanced altitude\n(centroid on axis)",
-              "NEMA 17 available\n(1.2 A through the TMC2209)"]
-    values = [UNBALANCED, BALANCED, AVAILABLE]
-    colors = [BAD, ACCENT, GREY]
+    labels = ["Payload, 100 mm\noff-axis", "NEMA 17 direct\n(1.2 A, no gearbox)",
+              "NEMA 23 direct\n(3.0 A, no gearbox)", "NEMA 23 + 10:1\n(17.1 N·m)"]
+    values = [REQUIRED, N17, N23, N23_GB]
+    colors = [INK, BAD, GREY, ACCENT]
 
-    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    fig, ax = plt.subplots(figsize=(7.4, 4.4))
     bars = ax.bar(labels, values, width=0.55, color=colors, edgecolor=INK,
                   linewidth=0.8, zorder=3)
 
     ax.set_yscale("log")
-    ax.set_ylim(0.03, 9)
+    ax.set_ylim(0.2, 60)
     ax.set_ylabel("Torque at the axis (N·m, log scale)", fontsize=10)
-    ax.set_title("Altitude axis: required vs available torque", fontsize=12,
+    ax.set_title("Altitude axis: the gearbox ends the torque problem", fontsize=12,
                  pad=14)
 
-    limit = ax.axhline(AVAILABLE, color=INK, linestyle="--", linewidth=1.1, zorder=4)
-
     for bar, value in zip(bars, values):
-        label = f"{value:.3f}".rstrip("0").rstrip(".")
+        label = f"{value:.3g}"
         ax.annotate(f"{label} N·m", xy=(bar.get_x() + bar.get_width() / 2, value),
                     xytext=(0, 4), textcoords="offset points", ha="center",
                     va="bottom", fontsize=9.5, color=INK)
 
-    ax.annotate("0.06× — motor cannot move the tube", xy=(0.29, UNBALANCED),
-                xytext=(0.38, UNBALANCED), va="center", ha="left",
-                fontsize=9, color=BAD, fontweight="bold",
-                arrowprops=dict(arrowstyle="-", color=BAD, lw=0.9))
-    ax.annotate("6.2× margin", xy=(1, 0.10), ha="center", fontsize=9,
+    ax.annotate("0.38× — cannot hold the camera", xy=(1, N17),
+                xytext=(1, N17 * 0.45), ha="center", fontsize=9,
+                color=BAD, fontweight="bold")
+    ax.annotate("23× margin, unbalanced", xy=(3, N23_GB),
+                xytext=(3, N23_GB * 1.45), ha="center", fontsize=9,
                 color=ACCENT, fontweight="bold")
 
     ax.grid(axis="y", color="#e4eaf0", linewidth=0.8, zorder=0)
@@ -72,14 +74,11 @@ def main() -> None:
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
 
-    ax.legend(handles=[limit], labels=["NEMA 17 limit at 1.2 A"],
-              loc="upper right", fontsize=8.5, frameon=False)
-
     fig.text(0.5, 0.015,
-             "Balanced = tube centroid on the altitude axis; a ~150 g counterweight "
-             "recovers ~15 mm of offset.",
+             "Torque stopped being the constraint. A 15 arcmin gearbox backlash "
+             "spends 150 % of the 10 arcmin pointing budget.",
              ha="center", fontsize=7.5, color=GREY)
-    fig.subplots_adjust(left=0.10, right=0.98, top=0.88, bottom=0.20)
+    fig.subplots_adjust(left=0.10, right=0.98, top=0.86, bottom=0.20)
 
     fig.savefig(OUT, facecolor="white")
     plt.close(fig)

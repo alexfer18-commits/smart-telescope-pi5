@@ -10,17 +10,21 @@ result is going to be published.
 |---|---|---|
 | Compute | Raspberry Pi 5, 8 GB | `cat /proc/device-tree/model` |
 | Storage | ≥ 32 GB A2 microSD or NVMe | model load time is dominated by this |
-| Sensor | Camera Module 3 (standard) | `rpicam-hello --list-cameras` shows it |
+| Sensor | Sony ZV-E10 II over USB-C (UVC) | `v4l2-ctl --list-devices` shows it, 1080p |
 | Accelerator (optional) | Hailo-8L AI HAT+ 13 TOPS | `hailo device info` sees it |
-| Motors | 2 × NEMA 17 17HS4401 | holding torque with `EN` low |
-| Drivers | 2 × TMC2209 (UART, 1/256) | Vref = 0.85 V with a meter, then `microsteps = 256` |
-| Supply | 12 V / 5 A brick | measured under load, not label |
-| DC-DC | 12 V → 5 V / 5 A buck | 5.0–5.1 V at the Pi's GPIO header |
+| Motors | 2 × NEMA 23 JK57HS76-3004X-04 | 1.9 N·m; holding torque with `EN` low |
+| Gearboxes | 2 × planetary 10:1 | **backlash measured with the AS5600 before the campaign** |
+| Drivers | 2 × TB6600 (DIP, 1/32, 3.0 A) | switches verified with the motor disconnected; no UART to read back |
+| Supply | 24 V / 10 A | measured under load, not label |
+| DC-DC | 24 V → 5 V / 5 A buck | 5.0–5.1 V at the Pi's GPIO header |
 | Monitor | INA219 on the 5 V rail | `i2cdetect -y 1` shows 0x40 |
-| Optics | 50 mm guidescope, 200 mm FL | plate scale ≈ 6.9 arcsec/px |
+| Encoders | 2 × AS5600 behind a TCA9548A | both answer at 0x36 on separate channels, 5.27 arcmin/count |
+| Optics | E PZ 16-50 mm at 50 mm | plate scale 15.7 arcsec/px in the still, 50 arcsec/px at 1080p; 26° × 17° field |
 
-Log the serial numbers and the measured Vref. A result produced on a different
-driver current is not comparable with one produced on this one.
+Log the serial numbers, the DIP switch positions and the **measured backlash per
+axis**. A result produced on a different driver current or a different gearbox
+is not comparable with one produced on this one, and the backlash number is the
+one the paper reports.
 
 ## 2. Install the runtimes on the Pi 5
 
@@ -28,8 +32,9 @@ Raspberry Pi OS Bookworm, 64-bit, Python 3.11.
 
 ```bash
 sudo apt update
-sudo apt install -y python3-picamera2 python3-venv i2c-tools astrometry.net
-sudo raspi-config nonint do_i2c 0            # enable I2C for the INA219
+sudo apt install -y v4l-utils ffmpeg python3-venv i2c-tools astrometry.net
+sudo raspi-config nonint do_i2c 0            # enable I2C for INA219, AS5600, GY-91
+v4l2-ctl --list-formats-ext -d /dev/video0   # confirm 1080p UVC from the ZV-E10 II
 python3 -m venv ~/telescope-venv && . ~/telescope-venv/bin/activate
 pip install --upgrade pip
 
@@ -44,7 +49,7 @@ pip install ai-edge-litert
 
 # Everything else the software needs.
 pip install astropy opencv-python-headless paho-mqtt gpiozero fastapi uvicorn \
-            pyserial numpy scipy matplotlib ina219
+            pyserial numpy scipy matplotlib ina219 smbus2
 ```
 
 Verify:
@@ -91,7 +96,8 @@ with the median p50; keep all three in `data/` so the variance is visible.
 |---|---|---|
 | p95 latency, E1 | < 2000 ms | model too large for the Pi; shrink the input resolution |
 | p95 latency, E2 | < 200 ms | operator fallback to CPU; audit the HEF coverage |
-| Pointing error | < 5 arcmin RMS | optics or centroiding, not the substrate |
+| Pointing error | < 10 arcmin RMS, and < 10 arcmin p95 | centroiding or solve, not the substrate |
+| Backlash measured | reported per axis, before and after compensation | no number, no paper |
 | Energy stability | < 10 % between runs | thermal drift; re-soak and repeat |
 | INA219 present | required for energy claims | otherwise report latency only |
 

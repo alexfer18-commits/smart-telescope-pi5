@@ -7,351 +7,220 @@ fórmula y sus supuestos para que se puedan refutar.
 
 | Símbolo | Valor | De dónde |
 |---|---|---|
-| `m` | 2.5 kg | tubo 60 mm + cámara + saddle + abrazadera (rango 2–3 kg) |
+| `m` | 0.75 kg | ZV-E10 II (0.38 kg) + lente 16-50 (0.11 kg) + saddle y hub (0.25 kg) |
 | `g` | 9.81 m/s² | — |
-| `r` | 0.20 m | brazo de palanca supuesto si el tubo NO está equilibrado |
-| `τ_motor` | 0.40 N·m | par de retención de **cada** 17HS4401 (los dos son idénticos) a 1.7 A = 40 N·cm |
-| `I_fase` | 1.20 A | presupuesto de par: TMC2209 a Vref 1.70 V (0.85 V da 0.60 A RMS y la mitad del par) |
-| `L_tubo` | 0.50 m | guidescope de 200 mm de focal con tubo de 500 mm |
+| `r` | 0.10 m | brazo supuesto del centro de masa de la cámara al eje de altitud |
+| `τ_motor` | 1.9 N·m | par de retención del JK57HS76-3004X-04 a 3.0 A |
+| `i` | 10 | relación de la caja planetaria |
+| `η` | 0.90 | rendimiento de una etapa planetaria |
+| `τ_out` | 17.1 N·m | `τ_motor · i · η` |
+| `backlash` | 15 arcmin | holgura declarada de la caja, referida al eje de salida |
 
-> Both axes use identical NEMA 17 motors. Azimuth axis has no gravity load
-> (horizontal rotation); altitude axis requires counterweight to balance the
-> tube.
+> Los dos ejes usan el mismo motor y la misma caja. El eje de azimut es vertical
+> y no ve gravedad; el de altitud sí, pero con la caja el margen es amplio.
 
-Las dos premisas anteriores son las que justifican que un solo modelo de motor
-sirva para los dos ejes, y explican por qué el presupuesto de par se gasta casi
-entero en altitud. Los cálculos de abajo valen para cualquiera de las dos
-unidades, porque son el mismo 17HS4401; si apareciera un motor distinto, el eje
-que lo lleve hay que recalcularlo.
+La diferencia con el diseño anterior no es de grado. El NEMA 17 de 0.40 N·m
+necesitaba equilibrar el tubo para no quedarse corto por 17×; el NEMA 23 con
+reductora tiene **23× de margen sin equilibrar nada**. El problema deja de ser el
+par y pasa a ser la holgura.
 
 ---
 
-## 1. Par requerido — el resultado incómodo
+## 1. Par requerido — resuelto, y con sobra
 
-### 1.1 Tubo desequilibrado (el caso que pide el enunciado)
+### 1.1 Cámara descentrada
 
 ```
-τ_grav = m · g · r = 2.5 × 9.81 × 0.20 = 4.91 N·m = 491 N·cm
+τ_grav = m · g · r = 0.75 × 9.81 × 0.10 = 0.736 N·m
 ```
 
-| Masa del tubo | τ gravitatorio | vs 0.40 N·m del motor | Déficit |
+| Masa sobre el eje | τ gravitatorio | vs 17.1 N·m | Margen |
 |---|---|---|---|
-| 2.0 kg | 3.92 N·m | 0.40 N·m | **9.8×** |
-| 2.5 kg | 4.91 N·m | 0.40 N·m | **12.3×** |
-| 3.0 kg | 5.89 N·m | 0.40 N·m | **14.7×** |
+| 0.50 kg | 0.49 N·m | 17.1 N·m | 35× |
+| 0.75 kg | 0.74 N·m | 17.1 N·m | **23×** |
+| 1.50 kg | 1.47 N·m | 17.1 N·m | 12× |
 
-**Conclusión: no hay margen. El motor no puede con el tubo desequilibrado, y no
-es cuestión de ajustarlo — le falta un orden de magnitud.** Cualquier montura
-directa con un brazo de 20 cm necesita una reducción de ~17:1 solo para
-mantenerse, antes de poder moverse.
+**Conclusión: el contrapeso deja de ser obligatorio.** El motor sostiene la
+cámara descentrada sin perder pasos y sin calentar. Aun aplicando un factor de
+seguridad de 1.5, el margen es 15×. Se conserva el saddle deslizante porque
+centrar la carga reduce la inercia y el error de flexión, no porque el motor lo
+exija.
 
-Además, a 1.2 A el par disponible no es el de catálogo:
+> **Lo que la caja arregla y lo que rompe.** Multiplica el par por diez y la
+> resolución por diez, y a cambio introduce holgura. La holgura no se compensa
+> subiendo corriente: es un juego mecánico que aparece al invertir el sentido.
 
-```
-τ(1.2 A) ≈ τ(1.7 A) × 1.2/1.7 = 0.40 × 0.706 = 0.282 N·m
-```
+### 1.2 Eje de azimut
 
-El déficit real es **17.4×**, no 12.3×.
-
-### 1.2 Tubo equilibrado (el caso que sí funciona)
-
-Con el centro de masa sobre el eje de altitud, la gravedad no ejerce par: el
-brazo es cero. Lo que queda es inercia y fricción.
-
-**Inercia.** Tubo de 2.5 kg y 0.5 m, tratado como varilla alrededor de su centro:
+Vertical, sin par gravitatorio. Carga = inercia del plato y la horquilla más
+fricción del anillo de empuje.
 
 ```
-I = m·L²/12 = 2.5 × 0.25 / 12 = 0.0521 kg·m²
+I ≈ 0.5 · (0.75 kg) · (0.095 m)² ≈ 3.4e-3 kg·m²
+τ_inercia = I · α = 3.4e-3 × 0.349 = 1.2e-3 N·m   (α = 20 °/s²)
+τ_anillo  = 0.05 × 7.36 N × 0.03 m = 0.011 N·m
+τ_total   ≈ 0.012 N·m   contra 17.1 N·m → 1400×
 ```
 
-Aceleración de slew de 20 °/s² = 0.349 rad/s²:
-
-```
-τ_inercia = I · α = 0.0521 × 0.349 = 0.018 N·m
-```
-
-**Fricción.** Rodamiento 608ZZ con 24.5 N de carga axial:
-
-```
-τ_rodamiento = μ · F · r_eje = 0.003 × 24.5 × 0.004 = 0.0003 N·m
-```
-
-Contacto del anillo de empuje, μ ≈ 0.05 a r = 20 mm:
-
-```
-τ_anillo = 0.05 × 24.5 × 0.020 = 0.025 N·m
-```
-
-**Total ≈ 0.045 N·m contra 0.282 N·m disponibles → margen 6.3×.**
-
-### 1.3 Cuánto desequilibrio tolera cada opción
-
-Despejando `r` de `τ = m·g·r` con el par disponible:
-
-| Reducción | τ disponible | Desequilibrio tolerado | Con factor 1.5 |
-|---|---|---|---|
-| 1:1 (directa) | 0.282 N·m | 11.5 mm | **7.7 mm** |
-| 5:1 (correa GT2) | 1.41 N·m | 57 mm | 38 mm |
-| 10:1 | 2.82 N·m | 115 mm | 77 mm |
-| 17.4:1 | 4.91 N·m | 200 mm | 133 mm |
-
-**La conclusión de diseño: equilibrar el tubo cuesta una cinta y cinco minutos;
-una reducción 17:1 cuesta dos poleas, una correa y una carcasa. Equilibra
-primero.** El número accionable es **±8 mm**: si el centro de masa cae dentro de
-8 mm del eje de altitud, la tracción directa sobra.
-
-> **Aviso sobre la corriente.** Todas las cifras de arriba suponen 1.2 A por fase,
-> que en el TMC2209 son Vref 1.70 V. El BOM arranca en Vref 0.85 V (0.60 A RMS):
-> el par disponible cae a la mitad, 0.141 N·m, y el desequilibrio tolerado a
-> **±4 mm** con el factor 1.5. Si el eje de altitud pierde pasos una vez
-> equilibrado, subir Vref a 1.70 V antes de tocar la mecánica.
-
-### 1.4 El eje de azimut no tiene este problema
-
-El eje azimutal es **vertical**, y la gravedad es paralela a él: no genera par
-alrededor del eje, por mucho que el conjunto esté descentrado. Su carga es
-fricción del anillo de empuje más inercia del plato y la horquilla:
-
-```
-I_plato ≈ 0.5 · 150 mm · 8 mm PETG (≈ 0.4 kg) → I ≈ 1.1e-3 kg·m²
-I_horquilla + tubo ≈ 0.0521 + 0.004 = 0.056 kg·m²
-τ = 0.056 × 0.349 = 0.020 N·m
-```
-
-Margen > 10×. **El eje crítico es el de altitud, no el de azimut** — y por eso
-el contrapeso, si hace falta, va en altitud.
+El eje de azimut nunca fue el problema y sigue sin serlo.
 
 ---
 
-## 2. Resolución angular — resuelta, y por eso el límite se mudó de sitio
+## 2. Holgura: el nuevo límite
 
-### 2.1 La cuenta
+### 2.1 Presupuesto de error
 
-```
-paso completo      1.8°            = 108 arcmin
-1/16 microstep     1.8/16 = 0.1125° = 6.75 arcmin/step
-1/32 microstep     1.8/32 = 0.05625° = 3.375 arcmin
-1/256 (TMC2209)    1.8/256 = 0.00703° = 0.42 arcmin
-```
+Objetivo del paper: **10 arcmin** de error RMS de apuntado.
 
-Objetivo: **10 arcmin**.
-
-### 2.2 El veredicto
-
-| Driver | Microstep | Resolución | Coste (2 uds) | Fracción del objetivo |
-|---|---|---|---|---|
-| A4988 | 1/16 | 6.75 arcmin/step | $10 | 67.5 % |
-| **TMC2209** (el que se instala) | 1/256 | **0.42 arcmin/step** | $15 | **4.2 %** |
-
-Con el A4988, 6.75 arcmin < 10 arcmin, así que un microstep cabía dentro del
-objetivo pero **consumía el 67.5 % del presupuesto** y dejaba 3.25 arcmin para
-todo lo demás: centroidado (2–4 arcmin con 200 mm de focal), holgura, alineación,
-flexión y residual del modelo. En la práctica no alcanzaba: no porque el step
-fuera grande, sino porque no quedaba nada para el resto.
-
-Con el TMC2209 el paso baja a 0.42 arcmin, el 4.2 % del presupuesto, por $5 sobre
-el par de A4988. La resolución deja de ser un término de la suma.
-
-> With TMC2209, the resolution budget is no longer a constraint. The dominant
-> error source shifts to mechanical backlash and plate-solving accuracy.
-
-Y hay algo peor que la resolución: **la precisión del paso**. Un stepper tiene
-un error de ángulo de paso de ±5 %, no acumulativo:
-
-```
-±5 % × 1.8° = ±0.09° = ±5.4 arcmin
-```
-
-El microstepping interpola **dentro** de un paso; no corrige dónde caen los
-pasos completos. Con tracción directa, el motor solo aporta ±5.4 arcmin de error
-sistemático contra un presupuesto de 10. **La resolución no es el límite; la
-precisión del paso sí.**
-
-### 2.3 Qué lo arregla de verdad
-
-| Solución | Error de paso | Resolución | Coste |
-|---|---|---|---|
-| Directa 1/16 (A4988) | ±5.4 arcmin | 6.75 arcmin | $10 |
-| **Directa con TMC2209 1/256** | ±5.4 arcmin | **0.42 arcmin** | **$15 (la actual)** |
-| Correa 5:1 + 1/16 | ±1.08 arcmin | 1.35 arcmin | ~$15 |
-| Correa 5:1 + TMC2209 | ±1.08 arcmin | 0.27 arcmin | ambos |
-
-**Una reducción 5:1 divide el error de paso por cinco; el microstepping no lo
-toca.** El TMC2209 ya está instalado, así que la resolución está pagada; lo que
-queda en pie es el ±5.4 arcmin, y solo la correa lo reduce. Por eso, si hay que
-elegir una segunda mejora, es la correa.
-
-> **The 1/256 microstepping buys resolution, not accuracy: the ±5.4 arcmin
-> full-step error is untouched.** A 5:1 belt reduction divides it to ±1.08 arcmin
-> and is the only change that moves total pointing accuracy. With the TMC2209
-> installed the two together give 0.27 arcmin/step and ±1.08 arcmin of systematic
-> error, which is the margin the ten-arcminute target needs so that it does not
-> depend on everything else coming out perfect.
-
----
-
-## 3. Centro de gravedad — dónde va el tubo
-
-### 3.1 El tubo no está centrado en su punto medio
-
-Un tubo de 500 mm con la cámara en la culata:
-
-```
-x_CG = Σ m_i x_i / Σ m_i
-     = (2.35 kg × 250 mm + 0.15 kg × 500 mm) / 2.50 kg
-     = (587.5 + 75) / 2.5 = 265 mm desde el objetivo
-```
-
-El centro de masa está **15 mm por detrás del punto medio geométrico**. Si
-montas el saddle en el centro del tubo, ya arrastras 15 mm de desequilibrio —
-más del doble del margen de 7.7 mm de la tracción directa.
-
-### 3.2 Procedimiento
-
-1. Pon el tubo sobre un tarugo redondo y encuentra su punto de equilibrio real.
-   No lo calcules: mide. La cámara, el buscador y el ocular mueven ese punto
-   decenas de milímetros.
-2. Marca ese punto y colócalo sobre el eje de altitud.
-3. Añade masa en la culata solo si el ocular lo desplaza hacia atrás; 150 g de
-   contrapeso recuperan ~15 mm.
-4. Verifica: con el tubo horizontal y los motores desenergizados, no debe caer
-   en ninguno de los dos sentidos.
-
-### 3.3 Centro de gravedad lateral
-
-El conjunto Pi + bandeja + cámara pesa ~0.35 kg y va a un lado del tubo, a unos
-45 mm del eje óptico:
-
-```
-desplazamiento lateral = 0.35 × 45 / (2.5 + 0.35) = 5.5 mm
-```
-
-5.5 mm de excentricidad lateral no genera par en altitud (está sobre el eje
-óptico) pero **sí carga el rodamiento de azimut de forma asimétrica**. Es
-tolerable; si se nota, gira la bandeja 180° y monta el Pi del lado opuesto al
-ocular.
-
----
-
-## 4. Rigidez estructural — aluminio sí, impresión 3D con cuidado
-
-Viga en voladizo, `δ = F·L³/(3EI)`, con `F = 24.5 N`:
-
-| Material | Sección | L | E | I | Flecha | Ángulo en la punta |
-|---|---|---|---|---|---|---|
-| Extrusión 2020 aluminio | 20×20×2 | 200 mm | 69 GPa | 7.87e-9 m⁴ | **0.12 mm** | **3.1 arcmin** |
-| PETG impreso | 20×20 macizo | 200 mm | 2 GPa | 1.33e-8 m⁴ | 2.45 mm | **63 arcmin** |
-| PETG impreso | 30×30 macizo | 50 mm | 2 GPa | 6.75e-8 m⁴ | 0.008 mm | 0.8 arcmin |
-| Mejilla de horquilla PETG | 12×70, L=55 | 55 mm | 2 GPa | 3.43e-7 m⁴ | 0.002 mm | ~0.1 arcmin |
-
-**Lo que dicen los números:**
-
-- Una extrusión de aluminio de 200 mm se flexiona 0.12 mm, que son **3.1 arcmin
-  de inclinación** — el 31 % del presupuesto de 10 arcmin, gastado en un solo
-  elemento. Es aceptable pero no gratis: si añades un segundo voladizo, ya no
-  cabe.
-- Un soporte impreso de 200 mm es **inutilizable**: 63 arcmin, seis veces el
-  objetivo. No porque el PETG sea malo, sino porque 2 GPa son 35 veces menos que
-  el aluminio y la flecha va con `L³`.
-- Impreso **corto y profundo** (30 mm de sección, 50 mm de vuelo) sí sirve:
-  0.8 arcmin. Es la regla de diseño de las piezas de `hardware/*.scad`: las
-  mejillas de la horquilla son cortas y de 70 mm de profundidad, y por eso
-  aguantan.
-- El **refuerzo en la base** de la escuadra del motor (`nema17_coupling.scad`,
-  dos nervios triangulares) no es decorativo: sin él, la unión a 90° entre la
-  placa del motor y el pie es una articulación, y el par de arranque la abre.
-
-### 4.1 Torsión de la horquilla
-
-Las dos mejillas trabajan a torsión cuando el tubo acelera en altitud. Con
-separación de 144 mm y un par de 0.045 N·m, el giro relativo es del orden de
-0.02° = 1.2 arcmin. Se mitiga con los pies atornillados al plato en dos puntos
-por mejilla (2 × M6), que es lo que hace `alt_axis_assembly.scad`.
-
-### 4.2 El muñón del eje de altitud: de voladizo a par
-
-El primer diseño dejaba el tubo colgando de un vástago de PETG Ø7,95 que salía
-del 608 en y = 24 y llegaba al saddle en y = 44, con el tubo en y = 89. Son 65 mm
-de voladizo con 24,5 N en la punta:
-
-```
-M = 24.5 × 0.065 = 1.59 N·m en la raíz
-σ = 32·M/(π·d³) = 32 × 1.59/(π × 0.00795³) = 32 MPa en PETG
-δ = M·L²/(2EI) = 5.6 mm de flecha
-```
-
-32 MPa sobre un PETG de ~60 MPa de rotura, sostenidos en el tiempo, es fluencia
-segura: el tubo se va inclinando sesión tras sesión. El segundo 608 va **dentro
-del plato del saddle** (y 41..48), así que el momento deja de ser un voladizo y
-pasa a ser un par entre dos rodamientos a 24 mm:
-
-| | Un 608 (voladizo) | Dos 608 (par) |
+| Término | Valor | Fracción del presupuesto |
 |---|---|---|
-| Momento en el vástago | 1.59 N·m | **1.10 N·m** |
-| Tensión en el PETG Ø7,95 | 32 MPa | **22 MPa** |
-| Reacción por rodamiento | 24.5 N (radial) + par | **46 N** |
-| Flecha del vástago | 5.6 mm en 65 mm | **0.10 mm en 17 mm** |
+| Holgura de la caja (declarada) | 15 arcmin | **150 %** |
+| Precisión de paso (±5 % / 10) | ±0.54 arcmin | 5.4 % |
+| Resolución (1/32 / 10) | 0.34 arcmin/paso | 3.4 % |
+| Centroide del plate solver | 0.5–2 arcmin | 5–20 % |
+| Flexión de la estructura | 0.9 arcmin | 9 % |
+| Refracción (corregida por modelo) | < 0.1 arcmin residual | 1 % |
 
-La cuenta del par, con el tubo a 45 mm del rodamiento exterior:
+**La holgura sola excede el objetivo.** No es un término más de la suma: es el
+término dominante, y ningún ajuste de corriente, microstep o PID la elimina.
+Ahí está la pregunta del paper.
+
+### 2.2 Cómo se mide
+
+El AS5600 va montado en el **eje de salida**, no en el del motor. Da 4096
+cuentas por vuelta:
 
 ```
-M = 24.5 × 0.045 = 1.10 N·m
-F = M / 0.024 = 46 N por rodamiento
+360° / 4096 = 0.0879° = 5.27 arcmin por cuenta
 ```
 
-Con 11 mm de diámetro de rodamiento contra 24 mm de separación, el par entra
-holgado en la capacidad de carga de un 608 (2,4 kN estático) y en los 22 MPa del
-PETG. Lo que **no** cambia es el cumplimiento angular: los 17 mm de vástago de
-PETG entre los dos rodamientos siguen siendo un resorte (E = 2 GPa contra 200 GPa
-del acero, ~100× más compliance), así que el tubo se inclina algo más que la
-pared bajo carga. Un vástago de acero Ø8 rectificado elimina ese término y es el
-siguiente cambio, no un rediseño.
+Es demasiado grueso para controlar 10 arcmin, pero es exactamente lo que hace
+falta para medir la holgura: un movimiento de ida y vuelta de 1° y la diferencia
+entre la posición comandada y la leída es la holgura, con resolución de 5.27
+arcmin sobre un valor de 15. Suficiente para caracterizarla, no para cerrar el
+lazo fino.
 
-> **The bearing couple fixes strength, not stiffness.** Two 608s 24 mm apart turn
-> the tube's moment into a couple — 1.10 N·m, 46 N per bearing, 22 MPa in the
-> stem, 0.10 mm deflection instead of 5.6 — but the 17 mm of PETG between them is
-> still a spring. A ground Ø8 steel stem is the change that removes the angular
-> compliance; until then, do not leave the instrument loaded for days.
+### 2.3 Qué la compensa
 
+| Estrategia | Efecto sobre la holgura | Coste |
+|---|---|---|
+| Aproximación desde un solo lado | La oculta, no la corrige; deja histéresis | $0 |
+| Precarga del reductor | La reduce a la mitad si la caja lo permite | $0 |
+| Caja de menor holgura (≤5 arcmin) | La mete en el presupuesto | +$150–400 |
+| **Modelo aprendido con AS5600** | La predice y la resta antes de mover | $0 (software) |
+
+La cuarta fila es la contribución del paper. Las tres primeras son el baseline
+y la alternativa comercial.
+
+---
+
+## 3. Resolución angular — resuelta por la caja
+
+```
+paso completo            1.8°          = 108 arcmin
+1/32 (TB6600, máximo)    1.8/32        = 3.375 arcmin (eje del motor)
+/ 10 (caja)              3.375/10      = 0.3375 arcmin (eje de salida)
+```
+
+| Configuración | Resolución | Error de paso | Fracción del objetivo |
+|---|---|---|---|
+| NEMA 17 directo 1/256 (diseño anterior) | 0.42 arcmin | ±5.4 arcmin | 54 % |
+| **NEMA 23 + 10:1 a 1/32 (actual)** | **0.34 arcmin** | **±0.54 arcmin** | **5.4 %** |
+| NEMA 23 + 10:1 a 1/16 | 0.68 arcmin | ±0.54 arcmin | 5.4 % |
+
+El TB6600 no pasa de 1/32, y no importa: con la caja, 1/32 sobra. La resolución
+y la precisión de paso juntas consumen menos del 9 % del presupuesto.
+
+> **El microstepping ya no es el argumento.** En el diseño anterior el TMC2209 a
+> 1/256 compraba resolución; aquí la compra la caja, y el driver solo tiene que
+> no desperdiciarla. 1/32 es suficiente y es lo máximo que da el TB6600.
+
+---
+
+## 4. Rigidez estructural
+
+Viga en voladizo, `δ = F·L³/(3EI)` y `θ = F·L²/(2EI)`, con `F = m·g = 7.36 N`:
+
+| Material | Sección | L | E | I | Flecha | Ángulo |
+|---|---|---|---|---|---|---|
+| Extrusión 2020 aluminio | 20×20×2 | 200 mm | 69 GPa | 7.87e-9 m⁴ | **0.036 mm** | **0.9 arcmin** |
+| PETG impreso | 20×20 macizo | 200 mm | 2 GPa | 1.33e-8 m⁴ | 0.74 mm | **19 arcmin** |
+| PETG impreso | 30×30 macizo | 50 mm | 2 GPa | 6.75e-8 m⁴ | 0.002 mm | 0.2 arcmin |
+| Mejilla de horquilla PETG | 14×90, L=90 | 90 mm | 2 GPa | 8.5e-7 m⁴ | 0.001 mm | ~0.05 arcmin |
+
+La carga bajó de 24.5 N a 7.36 N respecto al diseño anterior, así que la
+extrusión de 200 mm pasó de 3.1 a **0.9 arcmin**. Sigue siendo el mayor término
+estructural, y sigue siendo aceptable.
+
+**Regla que no cambia:** cualquier voladizo de más de 100 mm va en aluminio. El
+PETG solo sirve corto y profundo, como las mejillas de la horquilla.
+
+### 4.1 El muñón de altitud
+
+El eje de 8 mm en dos rodamientos 608 separados 180 mm ya no trabaja en
+voladizo: el saddle se fija al hub con dos M6 y el hub abraza el eje entre los
+dos rodamientos. El momento es un par, no una raíz en voladizo.
+
+```
+M = 0.736 N·m (peso descentrado) + inercia
+F_rodamiento = M / 0.18 = 4.1 N por rodamiento
+```
+
+Un 608 admite 2.4 kN estático. El eje de acero de 8 mm a flexión con 4.1 N en
+90 mm: despreciable. **El muñón deja de ser un problema y se convierte en el
+elemento más sobrado de la montura.**
 
 ---
 
 ## 5. Velocidad y par a velocidad
 
-El par de un stepper cae con la frecuencia de paso. A 5 °/s con 1/16:
-
 ```
-f = 5 °/s ÷ 0.1125 °/paso = 44.4 micropasos/s = 2.78 pasos completos/s
+pasos por vuelta de salida = 200 × 32 × 10 = 64000
+pasos por grado            = 64000 / 360 = 177.8
 ```
 
-2.78 pasos/s está en la zona plana de la curva par-velocidad: el motor entrega
-esencialmente su par de retención. Un slew de 90° tarda 18 s, que es lento pero
-correcto para un instrumento de apuntado. Con correa 5:1 la frecuencia sube a
-13.9 pasos/s, todavía en la zona plana.
+| Slew | Frecuencia de paso | Zona de la curva par-velocidad |
+|---|---|---|
+| 5 °/s | 889 pasos/s | plana |
+| 10 °/s | 1778 pasos/s | plana |
+| 30 °/s | 5333 pasos/s | cae ~20 % |
 
-**No aumentes la velocidad sin volver a este cálculo**: a 50 °/s el motor está a
-27.8 pasos/s y el par cae al 60–70 %, justo donde el margen de 6× empieza a
-importar.
+A 24 V el TB6600 mantiene el par hasta varios kHz. Un slew de 90° a 10 °/s tarda
+9 s, que es rápido para un instrumento de apuntado y deja margen para el lazo
+de corrección.
 
 ---
 
-## 6. Resumen de veredictos
+## 6. Alimentación
+
+| Carga | Corriente | Potencia |
+|---|---|---|
+| 2 × TB6600 a 3.0 A | 6.0 A | 144 W a 24 V |
+| Pi 5 + Hailo + TFT (por buck 5 V) | 5.0 A a 5 V | 25 W |
+| Cámara ZV-E10 II (USB-C o dummy battery) | 1.5 A a 5 V | 7.5 W |
+| **Total** | — | **≈ 177 W** |
+
+Fuente recomendada: **24 V / 10 A (240 W)**, con 26 % de margen. La LiPo 2S de
+1100 mAh de la factura no alimenta los motores: a 6 A duraría minutos y su BMS
+corta a 13 A solo en pico. Queda para la electrónica o para una prueba corta.
+
+---
+
+## 7. Resumen de veredictos
 
 | Pregunta | Respuesta | Número |
 |---|---|---|
-| ¿El NEMA 17 mueve 2–3 kg con brazo de 20 cm? | **No** | déficit 12–17× |
-| ¿Sirve el mismo motor para los dos ejes? | Sí: azimut sin gravedad, altitud equilibrada | 6.2× en cada uno |
-| ¿Y con el tubo equilibrado? | **Sí, con margen** | 6.3× |
-| ¿Cuánto desequilibrio tolera en directa? | Poco | **±8 mm** |
-| ¿6.75 arcmin/step alcanza para 10 arcmin? | Marginal con A4988, resuelto con TMC2209 | 0.42 arcmin = 4 % del presupuesto |
-| ¿Qué queda como límite? | Holgura mecánica y precisión del plate solving | no la resolución |
-| ¿Qué lo arregla? | Correa 5:1: divide el error de paso | ±1.08 arcmin de exactitud |
-| ¿Extrusión de aluminio aguanta? | Sí, con 3.1 arcmin de coste | 0.12 mm a 200 mm |
-| ¿Impresión 3D aguanta? | Solo corta y profunda | 0.8 arcmin a 50 mm, 63 arcmin a 200 mm |
-| ¿Aguanta el muñón de PETG el tubo? | Con dos 608 sí, pero sigue siendo un resorte | 22 MPa y 0.10 mm; el acero lo baja ~100× |
-| ¿Dónde va el CG? | 265 mm desde el objetivo | 15 mm detrás del centro |
+| ¿El NEMA 23 con caja mueve la cámara? | Sí, sin contrapeso | 23× de margen |
+| ¿Hace falta equilibrar? | No para el par; sí para inercia y flexión | 15× con factor 1.5 |
+| ¿La resolución alcanza? | Sí, y con sobra | 0.34 arcmin/paso |
+| ¿La precisión de paso alcanza? | Sí | ±0.54 arcmin |
+| ¿Qué limita el apuntado? | **La holgura de la caja** | 15 arcmin = 150 % del objetivo |
+| ¿El AS5600 puede controlarla? | No, pero sí medirla | 5.27 arcmin/cuenta |
+| ¿Qué la corrige? | Modelo aprendido con encoder + plate solving | software |
+| ¿La estructura aguanta? | Aluminio sí, PETG solo corto | 0.9 arcmin a 200 mm |
+| ¿La fuente alcanza? | Sí, con 26 % de margen | 24 V / 10 A |
 
-**Conclusión para el montaje:** equilibrar el tubo es obligatorio y es gratis;
-la correa 5:1 es la siguiente compra si el apuntado no baja de 10 arcmin; y la
-estructura que sostiene el tubo debe ser de aluminio, no impresa, en cualquier
-voladizo de más de 100 mm.
+**Conclusión para el montaje:** la mecánica ya no es el cuello de botella del
+par. El cuello de botella es la holgura de la reductora, y por eso el proyecto
+deja de ser un ejercicio de rigidez y pasa a ser uno de identificación y
+compensación de error. Esa es exactamente la contribución que el paper reclama.

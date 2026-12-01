@@ -1,8 +1,12 @@
-"""Stepper control for the alt-az mount: two NEMA 17 via TMC2209 carriers.
+"""Stepper control for the alt-az mount: two NEMA 23 via TB6600 drivers.
 
-The TMC2209 runs at 1/256 microstepping (configured over UART, see
-``hardware/forma/wiring.md`` §4), so one step is 360/51200 = 0.00703° = 0.42
-arcmin. Two back ends share one interface:
+The TB6600 has **no UART**. Microstepping and current are set by DIP switches on
+the carrier, so the Pi can only choose direction and emit pulses. This build
+runs 1/32 (the TB6600 maximum) at 3.0 A, behind a 10:1 planetary gearbox:
+
+    one output step = 360 / (200 * 32 * 10) = 0.005625 deg = 0.3375 arcmin
+
+Two back ends share one interface:
 
 * ``GpioBackend`` drives STEP/DIR/EN directly from the Pi's GPIO with gpiozero
   (lgpio pin factory). This is the default and needs no extra hardware.
@@ -21,19 +25,21 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 STEPS_PER_REV = 200                 # motor full steps per revolution
-MICROSTEPS = 256                    # TMC2209 over UART; the pins stop at 16
-STEPS_PER_REV_TOTAL = STEPS_PER_REV * MICROSTEPS        # 51200
-STEPS_PER_DEG = STEPS_PER_REV_TOTAL / 360.0             # 142.22
+MICROSTEPS = 32                     # TB6600 DIP maximum; no UART to change it
+GEAR_RATIO = 10.0                   # planetary reducer, fixed hardware
+MOTOR_STEPS_PER_REV = STEPS_PER_REV * MICROSTEPS          # 6400
+STEPS_PER_REV_TOTAL = int(MOTOR_STEPS_PER_REV * GEAR_RATIO)  # 64000
+STEPS_PER_DEG = STEPS_PER_REV_TOTAL / 360.0                  # 177.78
 
 
-def degrees_to_steps(deg: float, gear_ratio: float = 1.0) -> float:
+def degrees_to_steps(deg: float, gear_ratio: float = GEAR_RATIO) -> float:
     """Angular command -> step count, before rounding."""
-    return deg * STEPS_PER_DEG * gear_ratio
+    return deg * MOTOR_STEPS_PER_REV * gear_ratio / 360.0
 
 
-def steps_to_degrees(steps: float, gear_ratio: float = 1.0) -> float:
+def steps_to_degrees(steps: float, gear_ratio: float = GEAR_RATIO) -> float:
     """Step count -> angle, the inverse of :func:`degrees_to_steps`."""
-    return steps / (STEPS_PER_DEG * gear_ratio)
+    return steps * 360.0 / (MOTOR_STEPS_PER_REV * gear_ratio)
 
 
 @dataclass(frozen=True)
@@ -55,7 +61,7 @@ class StepBackend(Protocol):
 
 
 class GpioBackend:
-    """Direct GPIO pulse generation. The TMC2209 step pulse is ~100 ns; 5+ us is safe."""
+    """Direct GPIO pulse generation. The TB6600 needs >= 2.2 us; 5+ us is safe."""
 
     def __init__(self, az: AxisPins = AZ_PINS, alt: AxisPins = ALT_PINS) -> None:
         from gpiozero import DigitalOutputDevice
@@ -76,7 +82,7 @@ class GpioBackend:
 
     def enable(self, on: bool) -> None:
         for dev in self._dev.values():
-            dev["en"].value = not on        # TMC2209 ENN is active low
+            dev["en"].value = not on        # TB6600 ENA is active low
 
     def set_direction(self, axis: str, forward: bool) -> None:
         self._dev[axis]["dir"].value = forward
@@ -94,7 +100,7 @@ class GpioBackend:
 
 
 class SerialBackend:
-    """One ASCII line per step, e.g. ``AZ 1 20`` (axis, dir, high_us)."""
+    """One ASCII line per step, e.g. ``STEP AZ 20`` (axis, high_us)."""
 
     def __init__(self, port: str = "/dev/ttyACM0", baudrate: int = 115200) -> None:
         import serial
@@ -142,7 +148,7 @@ class StepperAxis:
     """One axis: converts degrees to steps and keeps a step-count position."""
 
     def __init__(self, name: str, backend: StepBackend,
-                 gear_ratio: float = 1.0, max_speed_dps: float = 6.0) -> None:
+                 gear_ratio: float = GEAR_RATIO, max_speed_dps: float = 10.0) -> None:
         self.name = name
         self.backend = backend
         self.gear_ratio = gear_ratio
@@ -158,7 +164,7 @@ class StepperAxis:
         if steps == 0:
             return
         self.backend.set_direction(self.name, delta_deg > 0)
-        period = 1.0 / (speed * STEPS_PER_DEG * self.gear_ratio)
+        period = 1.0 / (speed * STEPS_PER_DEG)
         high_s = min(period * 0.5, 10e-6)
         pulsed = 0
         for _ in range(steps):
@@ -177,7 +183,7 @@ class StepperAxis:
 class MotorController:
     """Two-axis facade used by the control loop.
 
-    Soft limits live here, not in the driver: a TMC2209 will happily drive a
+    Soft limits live here, not in the driver: a TB6600 will happily drive a
     mount into its own frame, and a shared MQTT credential is not a safety
     interlock. Altitude is clamped to the mechanically safe range; azimuth is
     wrapped, because a full rotation is legitimate.
@@ -186,8 +192,8 @@ class MotorController:
     ALT_MIN_DEG = -5.0
     ALT_MAX_DEG = 95.0
 
-    def __init__(self, backend: StepBackend, az_gear: float = 1.0,
-                 alt_gear: float = 1.0) -> None:
+    def __init__(self, backend: StepBackend, az_gear: float = GEAR_RATIO,
+                 alt_gear: float = GEAR_RATIO) -> None:
         self.backend = backend
         self.az = StepperAxis("az", backend, az_gear)
         self.alt = StepperAxis("alt", backend, alt_gear)

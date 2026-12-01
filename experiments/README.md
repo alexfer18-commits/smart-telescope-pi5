@@ -2,12 +2,12 @@
 
 | File | What it is |
 |---|---|
-| `experimental_protocol_v3.md` | **current**: 3 × 3 design, MQTT topics, `source` column, primary vs sensitivity analysis |
+| `experimental_protocol_v3.md` | **current**: 3 × 3 design with paired open/closed readings, MQTT topics, `source` column, primary vs sensitivity analysis |
 | `experimental_protocol_v2.md` | previous single-architecture protocol; still the reference for the 90-episode design |
 | `measurement_plan.md` | hardware checklist, runtime install, real measurement run, x86 HEF compile |
 | `episode_schema.json` | JSON Schema every episode log must satisfy |
 | `simulate_v3.py` | writes `data/simulated_results_v3.csv` — 270 rows, all `source = "synthetic"` |
-| `analyze_v3.py` | two-way ANOVA + Tukey → `data/anova_results_v3.json`, `figures/anova_results_v3.pdf` |
+| `analyze_v3.py` | paired correction test + two-way ANOVA + Tukey → `data/anova_results_v3.json`, `figures/anova_results_v3.pdf` |
 | `build_excel_v3.py` | five-sheet workbook `experiment_results_v3.xlsx` |
 | `paper_paragraph_v3.md` | the 98-word provenance paragraph, with the conditions for deleting it |
 

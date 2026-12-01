@@ -1,13 +1,19 @@
 // Stepper bridge for the smart telescope.
 //
 // Listens on USB serial for the line protocol documented in README.md and
-// drives two TMC2209 carriers. Every line is echoed as "OK <cmd>" or
-// "ERR <reason>", so the Pi can detect a lost step instead of assuming one.
+// drives two TB6600 drivers through their opto-isolated STEP/DIR/ENA inputs.
+// Every line is echoed as "OK <cmd>" or "ERR <reason>", so the Pi can detect a
+// lost step instead of assuming one.
 //
-// Microstepping is not configured here: the TMC2209 gets 1/256 over UART (see
-// hardware/forma/wiring.md §4) and the Pi owns the kinematics, so this sketch
-// emits exactly one pulse per step it is told to emit. STEPS_PER_DEG lives in
-// pi5-software/motor_controller.py (51200 steps/rev).
+// Microstepping is NOT configured here. The TB6600 sets it with DIP switches
+// (S1-S3) and has no UART, so this sketch only emits pulses. The build runs
+// 1/32 at 3.0 A; see firmware/README.md for the switch table.
+// STEPS_PER_DEG lives in pi5-software/motor_controller.py (64000 steps/rev
+// including the 10:1 gearbox).
+//
+// Wiring: TB6600 inputs are opto-isolated and expect 5 V logic. Common the
+// driver's PUL-/DIR-/ENA- to the board's GND, and drive PUL+/DIR+/ENA+ from
+// the pins below. Do not exceed 5 mA per input.
 //
 // Board: any AVR/ESP32 with 6 free GPIO. Pins below are for a Nano/Uno.
 
@@ -22,7 +28,7 @@ struct Axis {
 Axis AZ  = {2, 3, 4};
 Axis ALT = {5, 6, 7};
 
-const uint8_t STEP_HIGH_US = 5;     // TMC2209 needs ~100 ns; 5 us is safe
+const uint8_t STEP_HIGH_US = 5;     // TB6600 needs >= 2.2 us; 5 us is safe
 const unsigned long MAX_STEP_US = 10000;
 
 Axis* axisByName(const String& name) {
@@ -37,7 +43,7 @@ void setup() {
     pinMode(a->stepPin, OUTPUT);
     pinMode(a->dirPin, OUTPUT);
     pinMode(a->enablePin, OUTPUT);
-    digitalWrite(a->enablePin, HIGH);   // active low: start disabled
+    digitalWrite(a->enablePin, HIGH);   // ENA active low: start disabled
     digitalWrite(a->stepPin, LOW);
   }
   Serial.println("READY");
@@ -69,6 +75,8 @@ void loop() {
   if (axis == nullptr) { Serial.println("ERR axis"); return; }
 
   if (verb == "DIR") {
+    // TB6600 latches direction on the STEP rising edge; set DIR first and
+    // leave >= 5 us of setup, which the line round-trip already provides.
     digitalWrite(axis->dirPin, arg.toInt() == 1 ? HIGH : LOW);
     Serial.println("OK DIR");
   } else if (verb == "STEP") {

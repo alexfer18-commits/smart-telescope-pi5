@@ -2,18 +2,19 @@
 
 The following paragraph belongs in the Results section, immediately before the
 first table of pointing errors. It is written to be quoted verbatim; the word
-count is 98.
+count is 95.
 
 ---
 
 > All results in this section are synthetic. They were produced by
-> `experiments/simulate_v3.py`, which draws pointing error, latency, and star
-> counts from documented constants rather than from the instrument: every row of
-> `data/simulated_results_v3.csv` carries `source = "synthetic"`, and the 90
+> `experiments/simulate_v3.py`, which draws both pointing-error readings, latency,
+> and star counts from documented constants rather than from the instrument: every
+> row of `data/simulated_results_v3.csv` carries `source = "synthetic"`, and the 90
 > Hailo-8L rows carry `measurement_status = "not_measured"` because no compiled
 > `.hef` exists without an x86 host. The accompanying analysis is therefore a
-> rehearsal of the statistical pipeline — two-way ANOVA with Tukey HSD — and not
-> evidence about the mount. The procedure that will replace it is specified in
+> rehearsal of the statistical pipeline — the paired test for the correction and
+> the two-way ANOVA with Tukey HSD — and not evidence about the mount. The
+> procedure that will replace it is specified in
 > `experiments/measurement_plan.md`.
 
 ---

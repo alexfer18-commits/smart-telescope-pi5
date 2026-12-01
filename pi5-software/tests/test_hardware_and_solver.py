@@ -17,12 +17,12 @@ from plate_solver import crossval_error_arcmin, fit_wcs
 
 
 def test_microstep_conversion() -> None:
-    """1/256 gives 51200 steps/rev and 142.22 steps per degree."""
-    assert MICROSTEPS == 256
-    assert STEPS_PER_REV_TOTAL == 51_200
-    assert degrees_to_steps(1.0) == pytest.approx(142.22, abs=0.01)
-    assert degrees_to_steps(360.0) == pytest.approx(51_200)
-    assert steps_to_degrees(51_200) == pytest.approx(360.0)
+    """1/32 behind a 10:1 gearbox gives 64000 steps/rev and 177.78 per degree."""
+    assert MICROSTEPS == 32
+    assert STEPS_PER_REV_TOTAL == 64_000
+    assert degrees_to_steps(1.0) == pytest.approx(177.78, abs=0.01)
+    assert degrees_to_steps(360.0) == pytest.approx(64_000)
+    assert steps_to_degrees(64_000) == pytest.approx(360.0)
     assert steps_to_degrees(degrees_to_steps(7.5)) == pytest.approx(7.5)
 
 
@@ -31,7 +31,7 @@ def test_full_revolution_emits_the_right_number_of_steps() -> None:
     axis = StepperAxis("az", backend)
     axis.move(360.0, speed_dps=100000.0)   # speed only affects sleep, not count
     pulses = [c for c in backend.calls if c[0] == "pulse"]
-    assert len(pulses) == STEPS_PER_REV * MICROSTEPS
+    assert len(pulses) == STEPS_PER_REV_TOTAL
 
 
 def test_direction_follows_sign() -> None:

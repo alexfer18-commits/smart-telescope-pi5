@@ -69,6 +69,12 @@ INTERACTION = {
 SIGMA_ARCMIN = 1.1          # episode-to-episode
 SIGMA_NIGHT = 0.4           # night-to-night (seeing, transparency)
 
+# Gearbox backlash referred to the output axis. The 10:1 planetary box declares
+# <= 15 arcmin; that term is what the learned correction has to remove, so every
+# episode is read twice: once right after the slew, once after the correction.
+BACKLASH_MEAN_ARCMIN = 11.0
+BACKLASH_SIGMA_ARCMIN = 3.5
+
 OBJECTS = ["M31", "M42", "M45", "M51", "M57", "M63", "M64", "M65", "M81", "M82",
            "M87", "M92", "M101", "M104", "M106", "NGC253", "NGC869", "NGC884",
            "NGC891", "NGC7000", "NGC7331", "IC1396", "IC5070", "M13", "M15",
@@ -84,6 +90,8 @@ def episode(arch: str, illum: str, rep: int, night_rng: float,
     mean = (BASE_ARCMIN[arch] + ILLUM_PENALTY[illum]
             + INTERACTION[(arch, illum)] + night_rng)
     error = float(rng.normal(mean, SIGMA_ARCMIN))
+    open_error = error + abs(rng.normal(BACKLASH_MEAN_ARCMIN,
+                                        BACKLASH_SIGMA_ARCMIN))
 
     lo, hi = sky["stars"]
     stars = int(np.clip(rng.normal((lo + hi) / 2, (hi - lo) / 6), lo, hi))
@@ -102,6 +110,7 @@ def episode(arch: str, illum: str, rep: int, night_rng: float,
         "repetition": rep,
         "object_id": OBJECTS[(rep - 1) % len(OBJECTS)],
         "latency_ms": round(latency_ms, 3),
+        "error_open_arcmin": round(open_error, 3),
         "error_arcmin": round(error, 3),
         "n_stars": stars,
         "fwhm_arcsec": round(fwhm, 2),
@@ -155,6 +164,7 @@ def main() -> None:
     assert len(rows) == 270, len(rows)
     assert all(r["source"] == "synthetic" for r in rows)
     assert sum(r["measurement_status"] == "not_measured" for r in rows) == 90
+    assert all(r["error_open_arcmin"] > r["error_arcmin"] for r in rows)
 
     print(f"wrote {args.out} ({len(rows)} rows, all source=synthetic)")
 

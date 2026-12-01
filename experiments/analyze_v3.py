@@ -27,6 +27,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import statsmodels.api as sm  # noqa: E402
+from scipy import stats  # noqa: E402
 from statsmodels.stats.multicomp import pairwise_tukeyhsd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -108,8 +109,43 @@ def group_means(df: pd.DataFrame) -> list[dict]:
     return out
 
 
+def compensation(df: pd.DataFrame) -> dict:
+    """Paired open-loop vs corrected error: the paper's primary claim.
+
+    Every episode is read twice, once after the slew (gearbox backlash still in
+    the error) and once after the learned correction. Pairing is what makes the
+    comparison immune to seeing, sky brightness and target choice.
+    """
+    open_ = df["error_open_arcmin"].to_numpy()
+    closed = df["error_arcmin"].to_numpy()
+    delta = open_ - closed
+    n = int(len(delta))
+    rms_open = float(np.sqrt(np.mean(open_ ** 2)))
+    rms_closed = float(np.sqrt(np.mean(closed ** 2)))
+    t = stats.ttest_rel(open_, closed)
+    w = stats.wilcoxon(open_, closed)
+    half = 1.96 * float(delta.std(ddof=1)) / np.sqrt(n)
+    reduction_pct = 100.0 * (rms_open - rms_closed) / rms_open
+    return {
+        "n_pairs": n,
+        "rms_open_arcmin": round(rms_open, 3),
+        "rms_closed_arcmin": round(rms_closed, 3),
+        "rms_reduction_pct": round(reduction_pct, 1),
+        "mean_reduction_arcmin": round(float(delta.mean()), 3),
+        "mean_reduction_ci95": [round(float(delta.mean()) - half, 3),
+                                round(float(delta.mean()) + half, 3)],
+        "paired_t": {"t": round(float(t.statistic), 3),
+                     "p": float(t.pvalue)},
+        "wilcoxon": {"statistic": round(float(w.statistic), 3),
+                     "p": float(w.pvalue)},
+        "h1_rms_reduction_ge_50pct": bool(reduction_pct >= 50.0),
+        "h2_closed_loop_le_10_arcmin": bool(rms_closed <= TARGET_ARCMIN),
+    }
+
+
 def figure(df6: pd.DataFrame, means6: list[dict], hsd6, df9: pd.DataFrame) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(18, 6.0))
+    fig, axes = plt.subplots(2, 2, figsize=(14, 11))
+    axes = axes.ravel()
     colors = {"cpu_onnx": "#1f77b4", "hailo8l": "#d62728",
               "cloud_lambda": "#2ca02c"}
     x = np.arange(len(ILLUM_ORDER))
@@ -174,6 +210,31 @@ def figure(df6: pd.DataFrame, means6: list[dict], hsd6, df9: pd.DataFrame) -> No
     ax.legend(frameon=False, fontsize=8, loc="upper left")
     ax.tick_params(labelsize=9)
 
+    # --- panel 4: open loop vs learned correction -------------------------
+    ax = axes[3]
+    width2 = 0.34
+    for i, arch in enumerate(arches6):
+        g = df9[df9["architecture"] == arch]
+        pair = [float(g["error_open_arcmin"].mean()),
+                float(g["error_arcmin"].mean())]
+        ax.bar(np.arange(2) + (i - 0.5) * width2, pair, width2, label=arch,
+               color=colors[arch], alpha=0.85)
+        for j, value in enumerate(pair):
+            ax.text(j + (i - 0.5) * width2, value + 0.3, f"{value:.1f}",
+                    ha="center", fontsize=8)
+    ax.axhline(TARGET_ARCMIN, color="k", ls="--", lw=1.2)
+    ax.annotate("target 10′", xy=(1.45, TARGET_ARCMIN), xytext=(0, 6),
+                textcoords="offset points", ha="right", fontsize=9)
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["open loop\n(backlash uncorrected)",
+                        "learned correction"], fontsize=9)
+    ax.set_ylim(0, 20)
+    ax.set_ylabel("pointing error (arcmin)")
+    ax.set_title("(d) Paired open vs closed loop\nH1 and H2 read here",
+                 fontsize=10)
+    ax.legend(frameon=False, fontsize=9, loc="upper right")
+    ax.tick_params(labelsize=9)
+
     fig.suptitle("ANOVA v3 — DATA IS SYNTHETIC, NOT MEASURED. "
                  "Hailo level not measured (no .hef).", fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=3.0)
@@ -222,9 +283,16 @@ def main() -> None:
             "factors": {"architecture": SESSION_ORDER,
                         "illumination": ILLUM_ORDER},
             "repetitions_per_cell": 30,
-            "response": "error_arcmin",
+            "response": "error_arcmin (closed loop)",
+            "paired_baseline": "error_open_arcmin (after slew, pre-correction)",
             "target_arcmin": TARGET_ARCMIN,
             "alpha": 0.05,
+        },
+        "compensation": {
+            "note": "Paired within episode: the same pointing task read before "
+                    "and after the learned correction, so the comparison does "
+                    "not pay for seeing or sky brightness.",
+            **compensation(df),
         },
         "primary_analysis": {
             "note": "E1 and E3 only: Hailo was never measured, so it is not "

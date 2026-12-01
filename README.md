@@ -4,39 +4,42 @@
 **Afiliación:** Pontificia Universidad Católica del Ecuador, Sede Manabí, Portoviejo, Ecuador
 
 A low-cost, autonomous pointing instrument: a Raspberry Pi 5 solves the sky
-locally and closes the loop on two NEMA 17 steppers. The repository contains the
-mechanical design, the control software, the inference benchmark, and the
+locally and closes the loop on two NEMA 23 steppers behind 10:1 planetary
+gearboxes, with a Sony ZV-E10 II as the imaging sensor. The repository contains
+the mechanical design, the control software, the inference benchmark, and the
 protocol for the comparative study of CPU, accelerator, and cloud inference.
 
-The scientific claim this code exists to test: **an accelerator buys latency,
-not accuracy, in a pointing instrument — and at amateur utilisation the cloud is
-cheaper per inference.** Both halves of that sentence are measured, not assumed.
+The scientific claim this code exists to test: **in a low-cost mount the
+mechanical error that survives is backlash, not torque, and a learned residual
+model corrects it better than buying a better gearbox.** The second half of that
+sentence is measured against three inference substrates, because the correction
+has to run somewhere.
 
 ## What is here
 
 ```
 smart-telescope-pi5/
 ├── hardware/            OpenSCAD mounts, BOM, assembly guide
-│   ├── params.scad              shared dimensions (Pi 5, Camera 3, HAT, NEMA 17)
-│   ├── pi5_camera_mount.scad    4 × M4 tube clamp, vented Pi tray, camera bracket
-│   ├── nema17_coupling.scad     motor bracket (ribbed base) + 5→5 mm coupler
-│   ├── az_axis_assembly.scad    azimuth: base, tower, coupler, thrust ring, platter
-│   ├── alt_axis_assembly.scad   altitude: fork, 8 mm shaft, bearings, saddle
-│   ├── hailo_hat_mount.scad     HAT+ standoffs
+│   ├── params.scad              shared dimensions (Pi 5, Hailo, ZV-E10 II, NEMA 23, gearbox)
+│   ├── nema23_gearbox.scad      gearbox bracket (ribbed foot) + 8→8 mm coupler
+│   ├── az_axis_assembly.scad    azimuth: base, tower, deck, hub, thrust ring, platter
+│   ├── alt_axis_assembly.scad   altitude: fork, 8 mm shaft, 608 bearings, saddle
+│   ├── payload_mount.scad       Pi 5 tray + 11 mm Hailo standoffs, vented
 │   ├── ASSEMBLY_GUIDE.md        inventory, 10 steps, warnings, pre-power checklist
-│   ├── SHOPPING_LIST.md         prioritised, $70 critical path
-│   ├── BOM.md                   $283 without accelerator, $353 with
-│   └── cad/                     17 .stl: 12 printable parts, 2 axis assemblies, 3 top-level modules
+│   ├── SHOPPING_LIST.md         prioritised, $195 critical path
+│   ├── BOM.md                   $264 without accelerator, $334 with
+│   ├── forma/                   pin map, DIP settings, bring-up order, electrical BOM
+│   └── cad/                     9 .stl: 7 printable parts + 2 axis assemblies
 ├── firmware/            optional MCU step-pulse bridge
 │   ├── stepper_bridge.ino       line protocol, per-step acknowledgement
-│   └── README.md                TMC2209 current limit, microstepping, protocol
+│   └── README.md                TB6600 DIP table, protocol, why a bridge at all
 ├── pi5-software/        the instrument
 │   ├── plate_solver.py          detect → solve → error in arcmin
 │   ├── motor_controller.py      gpiozero / serial / mock back ends
 │   ├── pid_controller.py        anti-windup, filtered derivative
 │   ├── mqtt_bridge.py           validated commands, TLS, no retained replay
 │   ├── dashboard.py             FastAPI + Plotly, token-gated
-│   └── tests/                   26 tests; 6 need a running broker
+│   └── tests/                   22 tests; 6 need a running broker
 ├── ml-model/            detector export and quantization
 │   ├── quantize_int8.py         static INT8, calibration = angular error
 │   └── check_equivalence.py     FP32 vs INT8 in arcseconds
@@ -59,64 +62,62 @@ Compilation Constraint".
 
 ## Bill of materials
 
-| Part | Qty | USD |
-|---|---|---|
-| Raspberry Pi 5, 8 GB | 1 | 80 |
-| Camera Module 3 | 1 | 25 |
-| Hailo-8L AI HAT+ (optional) | 0–1 | 70 |
-| NEMA 17 17HS4401 | 2 | 30 |
-| TMC2209 carrier | 2 | 15 |
-| 12 V / 5 A supply + 5 V buck | 1 | 23 |
-| Frame, belts, bearings | 1 | 50 |
-| 50 mm guidescope, 200 mm FL | 1 | 55 |
-| INA219 shunt | 1 | 5 |
+| Part | Qty | USD | Status |
+|---|---|---|---|
+| Raspberry Pi 5, 8 GB | 1 | 80 | owned |
+| Sony ZV-E10 II + E PZ 16-50 mm | 1 | — | owned, not counted |
+| Hailo-8L AI HAT+ | 0–1 | 70 | to buy |
+| NEMA 23 JK57HS76-3004X-04, 1.9 N·m | 2 | 60 | owned |
+| TB6600 driver, 9–42 V, 1/32 | 2 | 20 | owned |
+| **Planetary gearbox 10:1** | 2 | 130 | **to buy** |
+| 24 V / 10 A supply + 24→5 V buck | 1 | 42 | to buy |
+| 2020 frame, bearings, shaft, fasteners | 1 | 65 | to buy |
+| 2 × AS5600 + TCA9548A, GY-91, GPS, TFT | 1 | 55 | mixed |
+| INA219 shunt | 1 | 5 | to buy |
 
-**≈ $283 without the accelerator, ≈ $353 with it**; **$173 left to buy** ($243
-with the HAT), because the Pi 5 and both NEMA 17 are already owned.
-`hardware/SHOPPING_LIST.md` sequences the order, `hardware/BOM.md` carries the
-supplier links, and the two corrections to the original sketch (the 12 V rail
-cannot feed the Pi; the guidescope is what makes the error measurable) are in
-the BOM.
+**≈ $484 without the accelerator, ≈ $554 with it**; **$264 left to buy** ($334
+with the HAT), because the Pi 5, both NEMA 23, both TB6600, the camera and most
+of the sensors are already owned. `hardware/SHOPPING_LIST.md` sequences the
+order and `hardware/BOM.md` carries the supplier links.
 
-The Hailo-8L line also implies a host that is not in this table: compiling the
-HEF needs an x86_64 Linux machine (VM, remote server, or workstation). Budget
-that separately — see `docs/architecture.md`.
+The gearbox is the purchase that decides the project. It multiplies torque by
+ten and resolution by ten, and introduces the backlash the paper is about. No
+gearbox, no experiment.
 
 ## Mechanical design
 
 [`docs/mechanical_analysis.md`](docs/mechanical_analysis.md) works the numbers
 before anything is printed:
 
-- **Torque.** An unbalanced 2.5 kg tube on a 20 cm lever needs 4.91 N·m; the
-  NEMA 17 gives 0.28 N·m at the 1.2 A the TMC2209 can supply. Direct drive is short
-  by 17× (0.06× of the required torque). Balanced, the same drive needs
-  0.045 N·m and has a **6.2× margin**, tolerating ±8 mm of centroid offset — so
-  the build balances the tube instead of buying a gearbox.
+- **Torque is solved.** 1.9 N·m × 10 × 0.9 = **17.1 N·m** at the output against
+  0.74 N·m of gravity load for the camera 100 mm off-axis: **23× margin, with no
+  counterweight**. The previous NEMA 17 design was short by 17× and could only
+  work balanced.
+- **Resolution is solved.** 1.8° / 32 / 10 = **0.3375 arcmin/step**, and the
+  ±5 % step-angle error lands at ±0.54 arcmin. Together they spend under 9 % of
+  the 10 arcmin budget. 1/32 is the TB6600 maximum and it is enough; there is no
+  UART to ask for more.
+- **Backlash is the new limit.** A gearbox declaring 15 arcmin at the output
+  spends **150 % of the budget** on its own. No current, microstep or PID
+  setting removes it. That is the problem the learned residual model attacks,
+  and the reason the AS5600 sits on the output shaft.
+- **Structure.** 2020 extrusion deflects 0.036 mm over 200 mm (0.9 arcmin) under
+  the 7.36 N payload; printed PETG over the same span deflects 0.74 mm
+  (19 arcmin). Long cantilevers are aluminium, short ones can be printed.
 
-> The mount MUST be balanced (counterweight ~150g) to stay within the NEMA 17
-> torque envelope. Unbalanced, the motor cannot move the tube.
-
-[`figures/torque_comparison.pdf`](figures/torque_comparison.pdf) plots the three
-numbers against the motor limit; it is generated by
+[`figures/torque_comparison.pdf`](figures/torque_comparison.pdf) plots the
+required torque against both drives; it is generated by
 `figures/torque_comparison.py`.
-- **Resolution.** 1.8°/16 = 6.75 arcmin/step against a 10 arcmin target: fits,
-  but spends 68 % of the budget. The real limiter is the ±5 % step-angle error
-  (±5.4 arcmin), which microstepping does not fix and a 5:1 belt does.
-- **Structure.** 2020 extrusion deflects 0.12 mm over 200 mm (3.1 arcmin);
-  printed PETG over the same span deflects 2.45 mm (63 arcmin). Long cantilevers
-  are aluminium, short ones can be printed.
 
 `hardware/ASSEMBLY_GUIDE.md` is the build order and `hardware/forma/wiring.md`
-the electrical half (Vref before the motor is connected, GND before VMOT); the
-guide also carries the torque per fastener. `figures/assembly_exploded.png` / `figures/assembly_side_view.png` are drawn
-from the same dimensions as the `.scad` files by `figures/assembly_diagrams.py`.
-The `.scad` files are **rendered**: all 17 STLs in `hardware/cad/` were
+the electrical half (DIP switches before the motor is connected, GND before
+VCC); the guide also carries the torque per fastener.
+`figures/assembly_exploded.png` / `figures/assembly_side_view.png` are drawn from
+the same dimensions as the `.scad` files by `figures/assembly_diagrams.py`.
+The `.scad` files are **rendered**: all 9 STLs in `hardware/cad/` were
 regenerated with OpenSCAD 2026.10.11 and reported `Status: NoError` (manifold).
-The four `*_print.scad` wrappers produce the bracket and hub STLs in print
-orientation; exporting their base `.scad` directly would flip those parts.
 Ready-to-print STLs are committed for every part, plus the two complete axis
-assemblies and the three top-level modules, so nothing needs exporting before
-printing or viewing.
+assemblies, so nothing needs exporting before printing or viewing.
 
 ## Document index
 
@@ -146,7 +147,8 @@ Cada comando se ejecuta desde la raíz del repositorio salvo que se indique lo
 contrario.
 
 1. **Preparar el entorno.** En la Pi, además, instalar `sudo apt install -y
-   python3-picamera2 libcamera-apps astrometry.net`. En cualquier equipo:
+   v4l-utils ffmpeg astrometry.net`. La cámara es UVC, así que no hay
+   `picamera2`: el frame llega por `/dev/video*`. En cualquier equipo:
 
    ```bash
    git clone https://github.com/alexfer18-commits/smart-telescope-pi5
@@ -155,7 +157,7 @@ contrario.
    pip install -r pi5-software/requirements.txt matplotlib
    ```
 
-2. **Verificar la instalación.** 26 pruebas; 6 requieren un broker MQTT activo.
+2. **Verificar la instalación.** 22 pruebas; 6 requieren un broker MQTT activo.
 
    ```bash
    pytest
@@ -195,28 +197,23 @@ contrario.
    pandoc Propuesta_Final_v3_ES.md -o Propuesta_Final_v3_ES.docx
    pandoc Propuesta_Final_v3.md -o Propuesta_Final_v3.pdf --pdf-engine=xelatex
    pandoc Propuesta_Final_v3.md -o Propuesta_Final_v3.docx
-   pandoc Propuesta_Presentacion.md -o Propuesta_Presentacion.pdf --pdf-engine=xelatex
+   pandoc Propuesta_Presentacion.md -t beamer -o Propuesta_Presentacion.pdf --pdf-engine=xelatex
    cd ..
    ```
 
-7. **CAD (opcional).** OpenSCAD 2026.10.11 está instalado; los 17 STL ya están
-   incluidos. Para regenerarlos (usando el wrapper `*_print` cuando existe):
+7. **CAD (opcional).** OpenSCAD 2026.10.11 está instalado; los 9 STL ya están
+   incluidos. Para regenerarlos, cada módulo declara sus piezas con `part`:
 
    ```bash
-   cd hardware/cad
-   for f in *.scad; do
-     [[ "$f" == *_print.scad ]] && continue
-     b=${f%.scad}
-     src="$f"
-     [[ -f "${b}_print.scad" ]] && src="${b}_print.scad"
-     openscad -o "$b.stl" "$src"
-   done
-   cd ..
-   for f in *.scad; do
-     [ "$f" = params.scad ] && continue
-     openscad -o "cad/${f%.scad}.stl" "$f"
-   done
-   cd ..
+   openscad -D 'part="bracket"'  -o hardware/cad/gearbox_bracket.stl   hardware/nema23_gearbox.scad
+   openscad -D 'part="coupler"'  -o hardware/cad/gearbox_coupler.stl   hardware/nema23_gearbox.scad
+   openscad -D 'part="platter"'  -o hardware/cad/az_platter.stl        hardware/az_axis_assembly.scad
+   openscad -D 'part="hub"'      -o hardware/cad/az_hub.stl            hardware/az_axis_assembly.scad
+   openscad -D 'part="shaft_hub"' -o hardware/cad/alt_shaft_hub.stl    hardware/alt_axis_assembly.scad
+   openscad -D 'part="saddle"'   -o hardware/cad/camera_saddle.stl     hardware/alt_axis_assembly.scad
+   openscad -D 'part="tray"'     -o hardware/cad/pi5_hailo_tray.stl    hardware/payload_mount.scad
+   openscad -o hardware/cad/az_axis_assembly.stl  hardware/az_axis_assembly.scad
+   openscad -o hardware/cad/alt_axis_assembly.stl hardware/alt_axis_assembly.scad
    ```
 
 8. **Stack de broker y dashboard.** `deploy.sh` genera `.env`, la CA, el
@@ -283,8 +280,11 @@ pointing experiment (whose 270 rows are all synthetic:
 `data/simulated_results_v3.csv` → `figures/anova_results_v3.pdf` and
 `experiment_results_v3.xlsx`).
 
-## Control and safety
+## Power and safety
 
+- **One 24 V / 10 A supply.** 2 × 3.0 A of motor current plus the 5 V rail
+  through a buck; ≈ 177 W peak, 26 % headroom. The 2S 1100 mAh LiPo in the
+  invoice runs the electronics, not the motors: 6 A would flatten it in minutes.
 - Altitude soft limits `[-5°, 95°]`, azimuth bounded to one rotation, enforced
   in `MotorController` — a shared MQTT credential is not an interlock.
 - Commands are JSON, ≤ 512 bytes, axis-whitelisted, degree-bounded; retained
@@ -298,19 +298,19 @@ pointing experiment (whose 270 rows are all synthetic:
 
 ## Status
 
-Working: solver math and error metric (tested), stepper kinematics (tested), PID
-(tested), MQTT validation and **ACLs verified against a live broker** (9 tests),
-benchmark and figure (runs), Docker stack (mosquitto deployed and tested;
-dashboard/InfluxDB/Grafana compose-validated but not started), OpenSCAD (17 STLs
-rendered and verified `NoError`, including both axis assemblies), the v3
-statistics pipeline (`simulate_v3.py` → `analyze_v3.py` → `build_excel_v3.py`,
-**synthetic data only**).
+Working: solver math and error metric (tested), stepper kinematics at 1/32 and
+10:1 (tested), PID (tested), MQTT validation and **ACLs verified against a live
+broker** (9 tests), benchmark and figure (runs), Docker stack (mosquitto deployed
+and tested; dashboard/InfluxDB/Grafana compose-validated but not started),
+OpenSCAD (9 STLs rendered and verified `NoError`, including both axis
+assemblies), the v3 statistics pipeline (`simulate_v3.py` → `analyze_v3.py` →
+`build_excel_v3.py`, **synthetic data only**).
 
-Not yet done: detector training and the INT8 checkpoint, the 90-episode campaign,
-real measurements on the Pi (`run_real_measurements.py` exists and is untested
-against hardware), the Hailo HEF compile (needs the Dataflow Compiler on an x86
-host), the mobile app's typecheck (needs `npm install`), and the physical build —
-no part has been printed or bought.
+Not yet done: detector training and the INT8 checkpoint, the 270-episode
+campaign, real measurements on the Pi (`run_real_measurements.py` exists and is
+untested against hardware), the Hailo HEF compile (needs the Dataflow Compiler on
+an x86 host), the mobile app's typecheck (needs `npm install`), the gearbox
+purchase, and the physical build — no part has been printed or bought.
 
 ## License
 

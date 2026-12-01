@@ -8,8 +8,11 @@ in the repository handover ("one MQTT credential for every client"); it is now
 resolved by per-client identities and topic ACLs, verified against a running
 broker.
 
-**There is no firmware binary.** The Pi drives the TMC2209 carriers from Python
+**There is no firmware binary.** The Pi drives the TB6600 carriers from Python
 through gpiozero; the only compiled artifact in the tree is Python bytecode.
+The TB6600 has no UART and no registers, so there is no driver firmware to
+review and no configuration channel an attacker could reach — the DIP switches
+are physical.
 The Arduino sketch (`firmware/stepper_bridge.ino`) is source and was reviewed as
 such, not as a binary — it was not compiled or flashed for this review.
 
@@ -35,7 +38,7 @@ are never legitimately retained, so nothing is lost.
 ### 2. No soft limits: the mount could be driven into its own frame — high
 
 `StepperAxis.move` accepts any angle. A 180° command at 6 °/s is 30 s of
-full-speed motion into a hard stop, which strips the belt or stalls the driver
+full-speed motion into a hard stop, which strips the gearbox or stalls the driver
 into thermal shutdown. Nothing in the driver prevents it, and an MQTT credential
 is not a safety interlock.
 
